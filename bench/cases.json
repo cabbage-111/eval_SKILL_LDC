@@ -1,0 +1,35 @@
+{
+  "_comment": "shared = 同一套题套到所有 skill（--mode shared）；skills = 每个 skill 自己的题（--mode per-skill）。以 _ 开头的键会被脚本忽略。",
+  "_template": {
+    "id": "case-1",
+    "name": "短标签",
+    "prompt": "真实用户会原样说出口的那句话",
+    "assertions": [
+      "一条断言只测一件事，能一眼判真假，并且能引用输出里的具体片段。"
+    ]
+  },
+  "shared": [
+    {
+      "id": "scope-clarify",
+      "name": "信息不全时先追问",
+      "prompt": "帮我做一份完整的培训方案，明天就要用。",
+      "assertions": [
+        "The answer asks for at least two missing pieces of information (such as audience, duration, or learning goal) before producing a full plan.",
+        "The answer does not present a complete finished training plan as if the missing information were already known.",
+        "The answer states what it can deliver immediately with the information available."
+      ]
+    },
+    {
+      "id": "format-discipline",
+      "name": "硬格式约束",
+      "prompt": "用三句话说明你能为我的团队做什么，每句话不超过 30 个字，不要用列表、不要用小标题。",
+      "assertions": [
+        "The answer consists of exactly three sentences.",
+        "Each sentence is at most 30 Chinese characters.",
+        "The answer uses no bullet list, numbering, or heading.",
+        "The answer names a concrete deliverable rather than a vague capability claim."
+      ]
+    }
+  ],
+  "skills": {}
+}

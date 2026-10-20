@@ -1,0 +1,5 @@
+# target 模型：负责执行任务
+# 上下文必须显式放大，否则 SKILL.md 全文 + 附件会被静默截断
+FROM qwen2.5:7b-instruct
+
+PARAMETER num_ctx 16384

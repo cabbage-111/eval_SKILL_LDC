@@ -1,0 +1,11 @@
+{
+  "name": "teaching-format-design",
+  "slug": "teaching-format-design",
+  "relPath": "teaching-format-design",
+  "target": "mock-target",
+  "judge": "mock-judge",
+  "modes": [
+    "with_skill"
+  ],
+  "generated_at": "2026-10-20T07:08:35.552Z"
+}

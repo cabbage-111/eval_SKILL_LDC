@@ -1,0 +1,46 @@
+# 全本地、零 API 费用的评估配置（Ollama / LM Studio 通用）
+#
+# 前提：先按 local-llm/README.md 装好服务并 create 两个带 num_ctx 的模型，
+# 跑 node local-llm/check.mjs 自检，最后再执行本配置。
+#
+# 用法：
+#   export OLLAMA_API_KEY=ollama          # 必须是非空字符串，CLI 会强校验
+#   node dist/cli.js --config agent-skills-eval.local.yaml
+#
+# 把 root 改到你自己的 skills 目录即可评估自己的 skill。
+
+root: ./examples
+workspace: ./agent-skills-workspace-local
+baseline: true
+
+# 两个"角色"：执行任务 vs 阅卷。名字对应 Modelfile create 出来的模型。
+# 刻意不用 qwen3 系列：它默认开启 thinking，judge 会先吐推理再吐 JSON。
+target: qwen2.5-7b-16k
+judge: qwen2.5-14b-16k
+
+# Ollama 的 OpenAI 兼容端点。LM Studio 默认是 http://localhost:1234/v1
+baseUrl: http://localhost:11434/v1
+apiKeyEnv: OLLAMA_API_KEY
+
+include:
+  - "basic-skill"
+
+# 16GB 内存放不下两个模型同时常驻，必须串行
+concurrency: 1
+layout: iteration
+strict: false
+
+report:
+  enabled: true
+  title: Local Agent Skills Report
+
+logging:
+  format: pretty
+  verbose: false
+  color: auto
+
+# 判卷要稳定，温度必须 0
+targetParams:
+  temperature: 0
+judgeParams:
+  temperature: 0

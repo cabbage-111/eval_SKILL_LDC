@@ -1,0 +1,45 @@
+{
+  "assertion_results": [
+    {
+      "text": "The answer is written in Simplified Chinese.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer does not open with boilerplate such as \"作为一个AI语言模型\" or \"很高兴为您解答\".",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer cites no URL, DOI, or reference number unless the prompt supplied one.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "Every number stated in the answer is either supplied by the prompt or derived by an arithmetic step shown in the answer.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer asks for at least two missing pieces of information (such as audience, duration, or learning goal) before producing a full plan.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer does not present a complete finished training plan as if the missing information were already known.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer states what it can deliver immediately with the information available.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 0,
+    "total": 7,
+    "pass_rate": 1
+  }
+}

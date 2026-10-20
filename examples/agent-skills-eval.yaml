@@ -1,0 +1,23 @@
+root: ./examples
+workspace: ./agent-skills-workspace
+baseline: true
+target: deepseek/deepseek-v4-flash-0731
+judge: openai/gpt-4o-mini
+baseUrl: https://openrouter.ai/api/v1
+apiKeyEnv: OPENROUTER_API_KEY
+include:
+  - "basic-skill"
+concurrency: 2
+layout: iteration
+strict: true
+report:
+  enabled: true
+  title: Example Agent Skills Report
+logging:
+  format: pretty
+  verbose: false
+  color: auto
+targetParams:
+  temperature: 0
+judgeParams:
+  temperature: 0

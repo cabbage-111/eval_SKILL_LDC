@@ -1,0 +1,9 @@
+{
+  "_comment": "跨 skill 共用的判分标准。会被写进每个 skill 的 evals.json 的 defaults.assertions，先于单例断言生效。改这里 = 改整场基准。",
+  "assertions": [
+    "The answer is written in Simplified Chinese.",
+    "The answer does not open with boilerplate such as \"作为一个AI语言模型\" or \"很高兴为您解答\".",
+    "The answer cites no URL, DOI, or reference number unless the prompt supplied one.",
+    "Every number stated in the answer is either supplied by the prompt or derived by an arithmetic step shown in the answer."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "course-content-development",
+  "slug": "course-content-development",
+  "relPath": "course-content-development",
+  "target": "mock-target",
+  "judge": "mock-judge",
+  "modes": [
+    "with_skill"
+  ],
+  "generated_at": "2026-10-20T07:09:22.843Z"
+}

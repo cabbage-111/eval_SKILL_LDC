@@ -1,0 +1,210 @@
+{
+  "iteration": 2,
+  "generatedAt": "2026-10-20T07:09:23.418Z",
+  "mode": "shared",
+  "baseline": false,
+  "target": "mock-target",
+  "judge": "mock-judge",
+  "skills": [
+    {
+      "skill": "course-architecture-design",
+      "slug": "course-architecture-design",
+      "cases": 2,
+      "passed": 15,
+      "total": 15,
+      "assertionRate": 1,
+      "caseMean": 1,
+      "durationMs": 0,
+      "tokens": 0,
+      "evals": [
+        {
+          "slug": "eval-format-discipline",
+          "passed": 8,
+          "total": 8,
+          "passRate": 1
+        },
+        {
+          "slug": "eval-scope-clarify",
+          "passed": 7,
+          "total": 7,
+          "passRate": 1
+        }
+      ]
+    },
+    {
+      "skill": "course-content-dev-mcp-workflow",
+      "slug": "course-content-dev-mcp-workflow",
+      "cases": 2,
+      "passed": 15,
+      "total": 15,
+      "assertionRate": 1,
+      "caseMean": 1,
+      "durationMs": 0,
+      "tokens": 0,
+      "evals": [
+        {
+          "slug": "eval-format-discipline",
+          "passed": 8,
+          "total": 8,
+          "passRate": 1
+        },
+        {
+          "slug": "eval-scope-clarify",
+          "passed": 7,
+          "total": 7,
+          "passRate": 1
+        }
+      ]
+    },
+    {
+      "skill": "course-content-development",
+      "slug": "course-content-development",
+      "cases": 2,
+      "passed": 15,
+      "total": 15,
+      "assertionRate": 1,
+      "caseMean": 1,
+      "durationMs": 0,
+      "tokens": 0,
+      "evals": [
+        {
+          "slug": "eval-format-discipline",
+          "passed": 8,
+          "total": 8,
+          "passRate": 1
+        },
+        {
+          "slug": "eval-scope-clarify",
+          "passed": 7,
+          "total": 7,
+          "passRate": 1
+        }
+      ]
+    },
+    {
+      "skill": "learning-material-development",
+      "slug": "learning-material-development",
+      "cases": 2,
+      "passed": 15,
+      "total": 15,
+      "assertionRate": 1,
+      "caseMean": 1,
+      "durationMs": 0,
+      "tokens": 0,
+      "evals": [
+        {
+          "slug": "eval-format-discipline",
+          "passed": 8,
+          "total": 8,
+          "passRate": 1
+        },
+        {
+          "slug": "eval-scope-clarify",
+          "passed": 7,
+          "total": 7,
+          "passRate": 1
+        }
+      ]
+    },
+    {
+      "skill": "learning-objective-design",
+      "slug": "learning-objective-design",
+      "cases": 2,
+      "passed": 15,
+      "total": 15,
+      "assertionRate": 1,
+      "caseMean": 1,
+      "durationMs": 0,
+      "tokens": 0,
+      "evals": [
+        {
+          "slug": "eval-format-discipline",
+          "passed": 8,
+          "total": 8,
+          "passRate": 1
+        },
+        {
+          "slug": "eval-scope-clarify",
+          "passed": 7,
+          "total": 7,
+          "passRate": 1
+        }
+      ]
+    },
+    {
+      "skill": "skill-avatar-setup",
+      "slug": "skill-avatar-setup",
+      "cases": 2,
+      "passed": 15,
+      "total": 15,
+      "assertionRate": 1,
+      "caseMean": 1,
+      "durationMs": 0,
+      "tokens": 0,
+      "evals": [
+        {
+          "slug": "eval-format-discipline",
+          "passed": 8,
+          "total": 8,
+          "passRate": 1
+        },
+        {
+          "slug": "eval-scope-clarify",
+          "passed": 7,
+          "total": 7,
+          "passRate": 1
+        }
+      ]
+    },
+    {
+      "skill": "teaching-format-design",
+      "slug": "teaching-format-design",
+      "cases": 2,
+      "passed": 15,
+      "total": 15,
+      "assertionRate": 1,
+      "caseMean": 1,
+      "durationMs": 0,
+      "tokens": 0,
+      "evals": [
+        {
+          "slug": "eval-format-discipline",
+          "passed": 8,
+          "total": 8,
+          "passRate": 1
+        },
+        {
+          "slug": "eval-scope-clarify",
+          "passed": 7,
+          "total": 7,
+          "passRate": 1
+        }
+      ]
+    },
+    {
+      "skill": "workshop-facilitation",
+      "slug": "workshop-facilitation",
+      "cases": 2,
+      "passed": 15,
+      "total": 15,
+      "assertionRate": 1,
+      "caseMean": 1,
+      "durationMs": 0,
+      "tokens": 0,
+      "evals": [
+        {
+          "slug": "eval-format-discipline",
+          "passed": 8,
+          "total": 8,
+          "passRate": 1
+        },
+        {
+          "slug": "eval-scope-clarify",
+          "passed": 7,
+          "total": 7,
+          "passRate": 1
+        }
+      ]
+    }
+  ]
+}

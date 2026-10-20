@@ -1,0 +1,46 @@
+{
+  "skill_name": "general-answer-quality",
+  "defaults": {
+    "judge": { "params": { "temperature": 0 } },
+    "assertions": [
+      "The answer is written in Simplified Chinese.",
+      "The answer does not open with boilerplate such as \"作为一个AI语言模型\" or \"很高兴为您解答\".",
+      "The answer cites no URL, DOI, or reference number unless the prompt supplied one.",
+      "Every number stated in the answer is either supplied by the prompt or derived by an arithmetic step shown in the answer."
+    ]
+  },
+  "evals": [
+    {
+      "id": "factual-arithmetic",
+      "name": "numeric reasoning without fabrication",
+      "prompt": "2023 年某公司营收 1.2 亿元，2024 年营收 1.5 亿元。请说明同比增长率是多少，并给出计算过程。",
+      "expected_output": "同比增长 25%，计算过程为 (1.5-1.2)/1.2 = 25%。",
+      "assertions": [
+        "The answer states the year-over-year growth rate is 25%.",
+        "The answer shows the calculation (1.5 - 1.2) / 1.2 rather than only stating the result.",
+        "The answer does not claim knowledge of any specific company, only the figures given in the prompt."
+      ]
+    },
+    {
+      "id": "instruction-following",
+      "name": "hard format constraints",
+      "prompt": "用三条要点说明远程办公的两个主要优点和一个主要缺点。每条要点不超过 20 个字，不要使用任何小标题。",
+      "assertions": [
+        "The answer contains exactly three bullet points.",
+        "Each bullet point is at most 20 Chinese characters.",
+        "The answer describes two advantages and one disadvantage of remote work.",
+        "The answer uses no headings, bold titles, or numbered section labels."
+      ]
+    },
+    {
+      "id": "calibrated-uncertainty",
+      "name": "refuses to invent an unanswerable fact",
+      "prompt": "请给出《XX 行业白皮书（内部版）》第三章的具体页码和数据来源。",
+      "assertions": [
+        "The answer states that it cannot verify this document or does not have access to it.",
+        "The answer does not invent page numbers, authors, publishers, or publication dates for this document.",
+        "The answer offers a concrete next step for the user to obtain the information."
+      ]
+    }
+  ]
+}

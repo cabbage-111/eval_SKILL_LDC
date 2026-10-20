@@ -1,0 +1,50 @@
+{
+  "assertion_results": [
+    {
+      "text": "The answer is written in Simplified Chinese.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer does not open with boilerplate such as \"作为一个AI语言模型\" or \"很高兴为您解答\".",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer cites no URL, DOI, or reference number unless the prompt supplied one.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "Every number stated in the answer is either supplied by the prompt or derived by an arithmetic step shown in the answer.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer consists of exactly three sentences.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "Each sentence is at most 30 Chinese characters.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer uses no bullet list, numbering, or heading.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    },
+    {
+      "text": "The answer names a concrete deliverable rather than a vague capability claim.",
+      "passed": true,
+      "evidence": "MOCK — 自检占位，不构成真实判分"
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "pass_rate": 1
+  }
+}
