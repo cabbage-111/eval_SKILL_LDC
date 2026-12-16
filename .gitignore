@@ -1,6 +1,13 @@
-dist
-node_modules
-*.log
-agent-skills-workspace
-.env
-.env.local
+# 虚拟环境
+trial/
+venv/
+.venv/
+
+# 缓存、编译文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Mac 系统文件
+.DS_Store
