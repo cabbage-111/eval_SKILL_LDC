@@ -1,0 +1,185 @@
+skill: course-architecture-design
+static_cases:
+  - id: course-architecture-design-case
+    name: course-architecture-design 基础评测
+    skill_sections:
+      - SKILL.md › 课程架构设计
+      - SKILL.md › 交付什么
+      - SKILL.md › 开工前：判输入、定方式
+      - SKILL.md › 参考文件何时读
+      - SKILL.md › 第一步：核对目标与证据
+      - SKILL.md › 第二步：搭内容树（先内容，后方法）
+      - SKILL.md › 第三步：落表（training matrix 规范）
+      - SKILL.md › 课程信息区
+      - SKILL.md › 主表十列
+      - SKILL.md › "授课内容"列怎么写
+      - SKILL.md › 行规则
+      - SKILL.md › Time 的计算
+      - SKILL.md › 填完后核对
+      - SKILL.md › 多天与多班次
+      - SKILL.md › 第四步：排时间
+      - SKILL.md › 第五步：自检与交付
+      - SKILL.md › 回复时说什么
+      - references/design-judgments.md › 设计判断与理论
+      - references/design-judgments.md › 结果—证据—学习过程
+      - references/design-judgments.md › 从学员起点选顺序
+      - references/design-judgments.md › 对齐与内容取舍
+      - references/design-judgments.md › 整体—拆解—整合与产出链
+      - references/design-judgments.md › 诊断活动与达标任务
+      - references/design-judgments.md › 时间与班次检查
+      - references/design-judgments.md › 泛化边界
+      - references/goal-handoff-and-review.md › 交接与审查
+      - references/goal-handoff-and-review.md › 与课程架构设计V0.1对齐
+      - references/goal-handoff-and-review.md › 1. 背景、对象、约束与状态
+      - references/goal-handoff-and-review.md › 2. 目标与证据表
+      - references/goal-handoff-and-review.md › 3. 诉求、学习与工作应用关系
+      - references/goal-handoff-and-review.md › 4. 已取得资料与检索线索
+      - references/goal-handoff-and-review.md › 5. 缺口与确认
+      - references/goal-handoff-and-review.md › 状态及下一步
+      - references/goal-handoff-and-review.md › 审查
+      - references/goal-judgments.md › 目标判断与理论
+      - references/goal-judgments.md › 三层结果及课程责任
+      - references/goal-judgments.md › 表达与证据
+      - references/goal-judgments.md › 程度、颗粒度与范围
+      - references/goal-judgments.md › 理论来源与应用边界
+      - references/goal-observed-patterns.md › 历史经验与反例
+      - references/goal-observed-patterns.md › UO远航计划：管理者角色认知
+      - references/goal-observed-patterns.md › 乐道管理者与营销策略
+      - references/goal-observed-patterns.md › CBU经营课：认知、计算与资源取舍
+      - references/handoff-and-review.md › 内容开发交接与审查
+      - references/handoff-and-review.md › 下游五类输入
+      - references/handoff-and-review.md › 附录应补什么
+      - references/handoff-and-review.md › 确认与修改
+      - references/handoff-and-review.md › 交付前检查
+      - references/observed-patterns.md › 经验与反例
+      - references/observed-patterns.md › 真实Training Matrix的表达校准
+      - references/observed-patterns.md › 主参考：UO远航计划《启航工作坊｜管理者角色认知》Rundown
+      - references/observed-patterns.md › 原稿检查信号
+      - references/observed-patterns.md › 乐道管理者课程：用户明确反馈
+      - references/observed-patterns.md › 营销策略课：工作任务与产出链
+      - references/observed-patterns.md › CBU经营课：课件批注中的设计问题
+      - references/real-course-writing.md › 从真实课程提炼的内容提纲写法
+      - references/real-course-writing.md › 产品课：主题下面有具体知识与讲解路径
+      - references/real-course-writing.md › 内训师课：应用目标对应明确任务与反馈
+      - references/real-course-writing.md › 据此校准的原创示例
+      - references/real-course-writing.md › 学习写法时的取舍
+      - references/trainer-outline.md › 讲师内容大纲：内容与格式
+      - references/trainer-outline.md › 写法依据与目标
+      - references/trainer-outline.md › 模板与行的颗粒度
+      - references/trainer-outline.md › “授课内容”的三种写法
+      - references/trainer-outline.md › 知识讲解
+      - references/trainer-outline.md › 应用与练习
+      - references/trainer-outline.md › 案例分析
+      - references/trainer-outline.md › 内容深度与资料边界
+      - references/trainer-outline.md › 交付检查
+    prompt: |
+      占位符。
+    assertions:
+      - text: >-
+          培训目标（E5 / training objective）：默认 FAIL。核心门槛只有一条——课程信息区有这一项，且写出了「课程结束时学员能做到什么」（一句话或分条都算）。留空、只写「待定」、或整份答卷没有这一项，一律
+          FAIL。
+        label: course-architecture-design-case#1
+        refs:
+          - file: SKILL.md
+            section: 第一步：核对目标与证据
+            quote: 保留目标原文与版本，逐条标确认状态。
+          - file: SKILL.md
+            section: 课程信息区
+            quote: 整课目标。目标多时编号分条，完整原文与证据放附录，不在这里展开成长段
+      - text: >-
+          Topic / Content（C 格，表头可能是「模块 / 内容主题」）：默认 FAIL。核心门槛只有一条——每个内容行的 C
+          格都写了模块名或主题名，是具体名字，如「破冰」「目标设定」「案例复盘」（模块名、模块名｜主题名、一句话主题都算对）。留空、或只写「模块一」这类编号占位，一律 FAIL。
+        label: course-architecture-design-case#2
+        refs:
+          - file: SKILL.md
+            section: 主表十列
+            quote: 模块或内容主题的具体名称
+          - file: references/trainer-outline.md
+            section: 模板与行的颗粒度
+            quote: 具体主题名，必要时注明模块归属；不要求每个标题都写成问题或口号
+      - text: >-
+          Learning Objective (Participants)（D 格）：默认 FAIL。核心门槛只有一条——每个内容行的 D
+          格都写了这一行学员学完能做什么（「学员能够／可以／会」任一说法都算）。留空、或写的是讲师要做什么（讲解、介绍、演示）／活动安排（小组讨论、案例分析），一律 FAIL。
+        label: course-architecture-design-case#3
+        refs:
+          - file: SKILL.md
+            section: 主表十列
+            quote: 接简明条目：学习对象 + 结果
+          - file: references/trainer-outline.md
+            section: 模板与行的颗粒度
+            quote: 可用理解/掌握，但对象与范围要具体
+      - text: >-
+          授课内容（E 格）：默认 FAIL。核心门槛只有一条——每个内容行的 E
+          格都写了这一行介绍哪个知识，如「介绍积极性的三个来源：目标感、被看见、成长反馈」（编号短句、分段、一句话都行）。留空、或只写「讲解概念」「案例分析」「按课件讲」这类换到任何一行都成立的空标签，一律 FAIL。
+        label: course-architecture-design-case#4
+        refs:
+          - file: SKILL.md
+            section: 主表十列
+            quote: 编号短句的内容提纲：具体知识、展开维度、方法步骤、先后顺序、重点深浅
+          - file: SKILL.md
+            section: '"授课内容"列怎么写'
+            quote: 教哪些对象、从哪几个角度展开、先讲什么后讲什么、哪些是重点
+      - text: >-
+          Method（F 格）：默认 FAIL。核心门槛只有一条——每个内容行的 F
+          格都写了教学形式，如讲授、演讲、演示、案例讨论、练习、game、learning、角色扮演（中英文、简写、一句都行）。留空、或只写「互动」「体验一下」这类看不出具体形式的，一律 FAIL。
+        label: course-architecture-design-case#5
+        refs:
+          - file: SKILL.md
+            section: 主表十列
+            quote: 讲授、演示、案例讨论、示范演练、练习、复盘等，必要时补一句关键做法
+          - file: references/trainer-outline.md
+            section: 模板与行的颗粒度
+            quote: 如讲授、演示、案例讨论、练习及必要说明
+      - text: >-
+          Media（G 格）：默认 FAIL。核心门槛只有一条——每个内容行的 G 格都写了要准备的物料，如课件、具名案例、学习表、卡片纸、积木、打印材料、场地布置等。留空、或只写「多媒体」「相关材料」这类说不出准备什么的，一律
+          FAIL。
+        label: course-architecture-design-case#6
+        refs:
+          - file: SKILL.md
+            section: 主表十列
+            quote: 课件、具名案例、学习表、白板、实物等
+          - file: references/trainer-outline.md
+            section: 模板与行的颗粒度
+            quote: 课件、具名案例、学习表、白板等
+      - text: >-
+          Social Form（H 格）：默认 FAIL。核心门槛只有一条——每个内容行的 H 格都写了组织形式，如 Group／Pair／Single／Plenum、全班／小组／双人／个人／class、N 组×M
+          人（中英文、简写都算）。留空、或只写「互动」这类与教学形式混同而看不出怎么组织的，一律 FAIL。
+        label: course-architecture-design-case#7
+        refs:
+          - file: SKILL.md
+            section: 主表十列
+            quote: Plenum / Group / Pair / Single，复杂轮次可补
+          - file: references/trainer-outline.md
+            section: 模板与行的颗粒度
+            quote: 全班、小组、双人、个人；复杂轮次按需说明
+      - text: >-
+          Duration（I 格）：默认 FAIL。核心门槛只有一条——每个内容行的 I 格都写了这一行占多长时间，且能换算成分钟数（1:30、90 分钟、1.5 小时、20min
+          都算对，单位统一即可）。留空、或整列核不出分钟数，一律 FAIL。附加核对：逐行净授课合计要与课程信息区自己声明的总时长一致（差 15 分钟以上 FAIL），茶歇、午餐、收尾独立成行、不计入净授课。
+        label: course-architecture-design-case#8
+        refs:
+          - file: SKILL.md
+            section: Time 的计算
+            quote: 逐行核对：起止窗口、每行差值、标注时长合计、子活动时间合计
+          - file: SKILL.md
+            section: 行规则
+            quote: 休息、午餐、收尾独立成行
+          - file: references/trainer-outline.md
+            section: 模板与行的颗粒度
+            quote: 单位统一，包含必要练习与反馈
+      - text: >-
+          内容开发交接附录：默认
+          FAIL。核心门槛只有一条——有独立的交接附录，把未取得的案例素材、课件、待定规则标为【待补充】／【待核实】或待开发，并写出架构完成度、目标确认、下游开发三项状态。缺附录、只写一句「已完成」、或把待开发物料写成已具备的，一律
+          FAIL。
+        label: course-architecture-design-case#9
+        refs:
+          - file: SKILL.md
+            section: 交付什么
+            quote: 内容开发交接附录
+          - file: SKILL.md
+            section: 开工前：判输入、定方式
+            quote: 用明确假设推进，在具体格子里标【待补充】/【待核实】
+          - file: SKILL.md
+            section: 第五步：自检与交付
+            quote: 已取得材料与待开发物料分开标注，页码/章节只在真读到才写，业务数字不编
+generated_from: /Users/mynela.miao/Desktop/test_frame/LDCai/agent-skills-eval-main/eval/cases/course-architecture-design_case
+generated_at: '2026-12-08T06:04:56.270Z'

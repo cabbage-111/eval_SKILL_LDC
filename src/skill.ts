@@ -11,6 +11,7 @@ import type {
   ToolDef,
 } from "./types.js";
 import { isInsideDir, pathToPosix, readAttachedFile } from "./fs-utils.js";
+import { parseAssertionMetaList } from "./assertion-meta.js";
 export type { AgentSkillsEval, AttachedFile, Skill } from "./types.js";
 
 interface SkillFrontmatter {
@@ -154,6 +155,19 @@ function readScripts(skillDir: string, maxFileBytes: number, includeScriptBodies
       return manifest;
     })
     .sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/**
+ * `assets/` holds supporting material — templates, fixtures, images. Unlike
+ * `references/`, there is no extension whitelist: everything is walked, and
+ * binary files are recorded as a manifest entry (path + size) instead of being
+ * inlined. Text assets are inlined so the model can actually read them.
+ */
+function readAssets(skillDir: string, maxFileBytes: number): AttachedFile[] {
+  const assetsDir = path.join(skillDir, "assets");
+  if (!existsSync(assetsDir)) return [];
+  return walkFiles(assetsDir, () => true)
+    .map((filePath) => readAttachedFile(skillDir, path.relative(skillDir, filePath), maxFileBytes));
 }
 
 function parseParams(value: unknown, where: string): Record<string, unknown> | undefined {
@@ -305,15 +319,20 @@ function parseEval(entry: unknown, evalIndex: number): AgentSkillsEval {
     throw new Error("Each Agent Skills eval requires a prompt string");
   }
   const where = `evals[${evalIndex}]`;
+  const assertions = Array.isArray(record.assertions)
+    ? record.assertions.map((entry, i) => parseAssertionString(entry, `${where}.assertions[${i}]`))
+    : undefined;
+  const assertionMeta = assertions
+    ? parseAssertionMetaList(record.assertion_meta, assertions.length, where)
+    : undefined;
   return {
     id: typeof record.id === "string" || typeof record.id === "number" ? record.id : undefined,
     name: typeof record.name === "string" ? record.name : undefined,
     prompt,
     expected_output: typeof record.expected_output === "string" ? record.expected_output : undefined,
     files: Array.isArray(record.files) ? record.files.filter((file): file is string => typeof file === "string") : undefined,
-    assertions: Array.isArray(record.assertions)
-      ? record.assertions.map((entry, i) => parseAssertionString(entry, `${where}.assertions[${i}]`))
-      : undefined,
+    assertions,
+    assertion_meta: assertionMeta,
     params: parseParams(record.params, where),
     tools: parseTools(record.tools, where),
     tool_choice: parseToolChoice(record.tool_choice, where),
@@ -336,23 +355,14 @@ function parseDefaults(value: unknown): SkillDefaults | undefined {
       ? parseParams((r.judge as Record<string, unknown>).params, "defaults.judge")
       : undefined;
   const tools = parseTools(r.tools, "defaults");
-  const assertions = Array.isArray(r.assertions)
-    ? r.assertions.map((entry, i) => parseAssertionString(entry, `defaults.assertions[${i}]`))
-    : undefined;
 
-  if (
-    targetParams === undefined &&
-    judgeParams === undefined &&
-    tools === undefined &&
-    (assertions === undefined || assertions.length === 0)
-  ) {
+  if (targetParams === undefined && judgeParams === undefined && tools === undefined) {
     return undefined;
   }
   return {
     target: targetParams ? { params: targetParams } : undefined,
     judge: judgeParams ? { params: judgeParams } : undefined,
     tools,
-    assertions: assertions && assertions.length > 0 ? assertions : undefined,
   };
 }
 
@@ -400,6 +410,7 @@ export function loadSkill(
     dir,
     skillMd: body,
     references: readReferences(dir, maxFileBytes),
+    assets: readAssets(dir, maxFileBytes),
     scripts: readScripts(dir, maxFileBytes, opts.includeScriptBodies ?? false),
     evals,
     evalFilesDir: existsSync(evalFilesDir) ? evalFilesDir : undefined,

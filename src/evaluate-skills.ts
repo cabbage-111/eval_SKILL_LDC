@@ -35,6 +35,13 @@ export interface EvaluateSkillsArgs {
   /** Same idea for the judge model. */
   judgeParams?: Record<string, unknown>;
   /**
+   * Base URL of the judge endpoint. Only used for provenance: the value is
+   * written to `meta.json` as `judge_endpoint` so a later reader can tell
+   * which gateway produced a run (same model name can exist on several
+   * endpoints with different behavior).
+   */
+  judgeBaseUrl?: string;
+  /**
    * Replaces the built-in grading preamble sent to the judge. The runner still
    * appends the assertion list and the model output, and still expects the
    * judge to return `{"assertion_results":[...]}` — so a custom prompt only
@@ -201,6 +208,7 @@ export async function evaluateSkills(args: EvaluateSkillsArgs): Promise<Evaluate
           relPath: ref.relPath,
           target: args.target.model,
           judge: args.judge.model,
+          ...(args.judgeBaseUrl ? { judge_endpoint: args.judgeBaseUrl } : {}),
           modes,
           generated_at: new Date().toISOString(),
         },

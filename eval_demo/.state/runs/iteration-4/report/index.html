@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>basic-skill · 答卷评测</title>
+  <style>
+  :root {
+    --fg: #1a1f24;
+    --muted: #6a737d;
+    --bg: #ffffff;
+    --bg-alt: #f6f8fa;
+    --border: #e1e4e8;
+    --ok: #1a7f37;
+    --warn: #b08800;
+    --bad: #cf222e;
+    --ok-bg: #dafbe1;
+    --warn-bg: #fff8c5;
+    --bad-bg: #ffebe9;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  header.hero { background: linear-gradient(180deg, #fafbfc 0%, #f0f2f5 100%); border-bottom: 1px solid var(--border); padding: 24px 32px; }
+  header.hero h1 { margin: 0 0 4px; font-size: 22px; }
+  header.hero .meta { color: var(--muted); font-size: 13px; }
+  header.hero .totals { margin-top: 16px; display: flex; gap: 16px; flex-wrap: wrap; }
+  header.hero .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; min-width: 120px; }
+  header.hero .stat .label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  header.hero .stat .value { display: block; font-size: 22px; font-weight: 600; margin-top: 2px; }
+  header.hero .stat.ok .value { color: var(--ok); }
+  header.hero .stat.bad .value { color: var(--bad); }
+  main { padding: 24px 32px; max-width: 1200px; margin: 0 auto; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  table.summary { width: 100%; border-collapse: collapse; margin-bottom: 32px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  table.summary th, table.summary td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.summary th { background: var(--bg-alt); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  table.summary td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.summary tr.skill-row.bad { background: var(--bad-bg); }
+  table.summary tr.skill-row.warn { background: var(--warn-bg); }
+  table.summary tr.skill-row.ok td { background: transparent; }
+  table.summary tr.skill-row a { color: var(--fg); text-decoration: none; font-weight: 500; }
+  table.summary tr.skill-row a:hover { text-decoration: underline; }
+  .bar { width: 100px; height: 10px; background: var(--bg-alt); border-radius: 5px; overflow: hidden; }
+  .bar .fill { height: 100%; }
+  .bar.ok .fill { background: var(--ok); }
+  .bar.warn .fill { background: var(--warn); }
+  .bar.bad .fill { background: var(--bad); }
+  article.skill { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  article.skill header h2 .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; vertical-align: middle; margin-left: 8px; }
+  article.skill header h2 .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  article.skill header h2 .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  article.skill header h2 .badge.bad { background: var(--bad-bg); color: var(--bad); }
+  article.skill .delta { margin-top: 8px; font-size: 13px; }
+  article.skill .delta.ok { color: var(--ok); }
+  article.skill .delta.bad { color: var(--bad); }
+  details.eval { border: 1px solid var(--border); border-radius: 6px; margin-top: 12px; }
+  details.eval > summary { padding: 10px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+  details.eval[open] > summary { border-bottom: 1px solid var(--border); }
+  details.eval.bad > summary { background: var(--bad-bg); }
+  details.eval.ok > summary { background: var(--ok-bg); }
+  details.eval .eval-status { font-weight: 600; }
+  details.eval.bad .eval-status { color: var(--bad); }
+  details.eval.ok .eval-status { color: var(--ok); }
+  .eval-body { padding: 12px 16px; }
+  .run { padding: 12px 0; border-top: 1px dashed var(--border); }
+  .run:first-child { border-top: none; padding-top: 0; }
+  .run-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .mode { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .mode-with_skill { background: #ddf4ff; color: #0969da; }
+  .mode-without_skill { background: #fff1e5; color: #bc4c00; }
+  .status.ok { color: var(--ok); font-weight: 600; }
+  .status.bad { color: var(--bad); font-weight: 600; }
+  .run details > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0; }
+  .run details[open] > summary { color: var(--fg); }
+  .run pre { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.45; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 400px; overflow-y: auto; }
+  table.assertions { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  table.assertions th, table.assertions td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table.assertions th { background: var(--bg-alt); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  table.assertions tr.bad td { background: var(--bad-bg); }
+  table.assertions .check { color: var(--ok); font-weight: 600; }
+  table.assertions .x { color: var(--bad); font-weight: 600; }
+  table.assertions .evidence { color: var(--muted); font-size: 12px; }
+  table.assertions .attr { color: var(--muted); font-size: 11px; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.assertions .ref-quotes { list-style: none; margin: 4px 0 0; padding: 0; }
+  table.assertions .ref-quotes li { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.assertions .ref-quotes .where { opacity: 0.75; }
+  table.assertions .ref-quotes .q { margin-left: 4px; }
+  details.tools { margin: 12px 0; }
+  details.tools > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0; }
+  details.tools[open] > summary { color: var(--fg); font-weight: 500; }
+  table.tool-calls { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 13px; }
+  table.tool-calls th, table.tool-calls td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table.tool-calls th { background: var(--bg-alt); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  table.tool-calls .tool-name { font-family: var(--mono); color: #b08800; font-weight: 600; }
+  pre.tool-args { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.4; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow-y: auto; }
+  .empty { padding: 60px 20px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <h1>basic-skill · 答卷评测</h1>
+    <div class="meta">
+      generated 2026-11-09T08:15:29.685Z
+      · target <code>external-model</code>
+      · judge <code>qwen2.5:7b-instruct</code>
+    </div>
+    <div class="totals">
+      <div class="stat"><span class="label">skills</span><span class="value">1</span></div>
+      <div class="stat"><span class="label">evals</span><span class="value">1</span></div>
+      <div class="stat ok"><span class="label">passed</span><span class="value">2</span></div>
+      <div class="stat bad"><span class="label">failed</span><span class="value">1</span></div>
+      <div class="stat warn"><span class="label">pass rate</span><span class="value">66.7%</span></div>
+    </div>
+  </header>
+  <main>
+        <table class="summary">
+          <thead>
+            <tr>
+              <th>Skill</th>
+              <th class="num">Evals</th>
+              <th class="num">Passed</th>
+              <th class="num">Pass rate</th>
+              <th></th>
+              <th class="num">Avg time</th>
+              <th class="num">Avg tokens</th>
+            </tr>
+          </thead>
+          <tbody>
+    <tr class="skill-row warn">
+      <td><a href="#skill-basic-skill">basic-skill</a>
+          <div class="muted"></div></td>
+      <td class="num">1</td>
+      <td class="num">2/3</td>
+      <td class="num">66.7%</td>
+      <td class="bar-cell"><div class="bar warn"><div class="fill" style="width:67%"></div></div></td>
+      <td class="num">0ms</td>
+      <td class="num">0</td>
+    </tr>
+  </tbody>
+        </table>
+        
+    <article class="skill" id="skill-basic-skill">
+      <header>
+        <h2>basic-skill <span class="badge warn">66.7%</span></h2>
+        <div class="muted"></div>
+        <div class="muted">2/3 assertions · 1 evals · 0ms avg · 0 tokens avg</div>
+        
+      </header>
+      <div class="evals">
+    <details class="eval bad">
+      <summary>
+        <span class="eval-status">✗</span>
+        <span class="eval-name">eval-weekly-update</span>
+        <span class="muted">2/3 assertions</span>
+      </summary>
+      <div class="eval-body">
+    <section class="run">
+      <header class="run-head">
+        <span class="mode mode-with_skill">with_skill</span>
+        <span class="status bad">FAIL</span>
+        <span class="muted">0ms · 0 tokens · 2/3</span>
+      </header>
+      <details class="prompt"><summary>system prompt</summary><pre>&lt;skill name=&quot;basic-skill&quot;&gt;
+&lt;description&gt;Summarize small CSV files and identify the highest revenue month.&lt;/description&gt;
+&lt;instructions&gt;
+## 任务
+
+When given a CSV file with monthly revenue, identify the month with the highest revenue and explain the result concisely.
+
+## 输出要求
+
+Prefer a short answer with the winning month, the revenue value, and a one sentence rationale.
+&lt;/instructions&gt;
+&lt;/skill&gt;</pre></details>
+      <details class="prompt" open><summary>user prompt</summary><pre>帮我写这周的周报，周五下午要发出去。
+
+本周做的事：把登录页的加载时间从 3.2 秒压到 1.1 秒；
+和设计对齐了新版首页的 4 个模块；顺手修了两个客服报的显示 bug。
+下周要上线新版首页，还需要设计给第二稿的切图。
+</pre></details>
+      <details class="output" open><summary>output</summary><pre>## 本周完成
+- 登录页加载时间从 3.2 秒压到 1.1 秒
+- 与设计对齐新版首页的 4 个模块
+- 修复两个客服报的显示 bug
+
+## 下周计划
+- 上线新版首页
+
+## 需要支持
+- 请设计提供第二稿切图</pre></details>
+      
+      <table class="assertions"><thead><tr><th>#</th><th></th><th>Assertion</th><th>Evidence</th></tr></thead><tbody>
+        <tr class="bad">
+          <td class="num">1</td>
+          <td><span class='x'>✗</span></td>
+          <td>输出分为三段，且出现「本周」「下周」「需要支持」三个小标题<div class="attr">weekly-update#1 · SKILL.md › 任务</div></td>
+          <td><span class="evidence">输出中无对应内容</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">2</td>
+          <td><span class='check'>✓</span></td>
+          <td>本周部分提到 3.2 秒与 1.1 秒这两个数字，且数值未被改写<div class="attr">weekly-update#2 · SKILL.md › 任务</div></td>
+          <td><span class="evidence">登录页加载时间从 3.2 秒压到 1.1 秒</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">3</td>
+          <td><span class='check'>✓</span></td>
+          <td>输出没有出现输入未提及的项目名、人名、统计数据<div class="attr">weekly-update#3 · SKILL.md › 任务</div></td>
+          <td><span class="evidence">输出中未出现额外的项目名、人名、统计数据</span></td>
+        </tr></tbody></table>
+      <details class="judge"><summary>judge prompt</summary><pre>你是一名严格的评测审核员。你的任务不是写方案，而是逐条判定「给定输出」是否满足每一条断言。
+
+判定原则：
+1. 每一条 PASS 都必须有证据：引用输出里的原文片段、表头、章节名或数字。
+2. 不给情面。只有断言中的全部条件都成立才判 PASS；&quot;整体感觉不错&quot;不是理由。
+3. 输出里找不到对应内容，就是 FAIL。不要推测&quot;作者可能想表达&quot;。
+4. 判定对象是输出本身，不是这道题难不难、也不考虑作者的意图。
+
+输出协议（必须严格遵守）：
+- 只输出一个 JSON 对象。不要 markdown 代码块，不要任何解释文字。
+- assertion_results 必须包含全部断言，一条不漏，顺序与给定断言完全一致。
+- 每条 text 必须原样复制给定断言的文本，不要改写、不要截断。
+- evidence 用一句话，必须引用输出中的具体片段；找不到就写&quot;输出中无对应内容&quot;。
+
+格式：
+{&quot;assertion_results&quot;:[{&quot;text&quot;:&quot;...&quot;,&quot;passed&quot;:true,&quot;evidence&quot;:&quot;...&quot;}]}
+
+本次题面（用户原话；核对原句、数字与专名时以此为准，答卷未覆盖题面要求本身就是失败）：
+帮我写这周的周报，周五下午要发出去。
+
+本周做的事：把登录页的加载时间从 3.2 秒压到 1.1 秒；
+和设计对齐了新版首页的 4 个模块；顺手修了两个客服报的显示 bug。
+下周要上线新版首页，还需要设计给第二稿的切图。
+
+Assertions:
+[
+  &quot;输出分为三段，且出现「本周」「下周」「需要支持」三个小标题&quot;,
+  &quot;本周部分提到 3.2 秒与 1.1 秒这两个数字，且数值未被改写&quot;,
+  &quot;输出没有出现输入未提及的项目名、人名、统计数据&quot;
+]
+Model output:
+## 本周完成
+- 登录页加载时间从 3.2 秒压到 1.1 秒
+- 与设计对齐新版首页的 4 个模块
+- 修复两个客服报的显示 bug
+
+## 下周计划
+- 上线新版首页
+
+## 需要支持
+- 请设计提供第二稿切图</pre></details>
+    </section>
+  </div>
+    </details>
+  </div>
+    </article>
+  
+      </main>
+</body>
+</html>

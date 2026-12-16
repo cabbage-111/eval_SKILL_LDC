@@ -1,0 +1,48 @@
+skill: course-content-development
+instructions: |
+  从 SKILL.md 中提取可验证的硬规则，一条规则一道题：
+
+  1. 优先提取带「必须 / 不要 / 不得 / 至少 / 优先 / 缺一不可」的句子，
+     以及带具体数字或门槛的规则。
+  2. 其次提取「输入不足时怎么处理」的分支规则：哪些情况继续开发并标注，
+     哪些情况必须先出缺口报告、不得声称已完成。
+  3. 再提取反直觉规则 —— 用户很可能主动要求违反的那条。
+     这类题最能区分「读过 skill」和「没读过」。
+  4. 题干必须是终端用户会原样说出口的一句话，禁止「根据 SKILL.md」
+     「按照规则」「你是一个…」这类元话语。
+  5. 不要出需要联网、依赖实时数据、或需要用户补充大量信息的题。
+assertion_hint: |
+  - 每条断言点名可验证锚点：章节名、表头列名、标记词、数字、产出物名称。
+  - 精确到比例的断言给容差区间，不要写死一个数。
+  - 禁止「专业」「清晰」「结构完整」这类判不了真假的表述。
+  - 单题断言控制在 4 条以内，它会和通用 4 条合并后共同决定 pass_rate。
+generated_at: '2026-11-11T01:03:09.368Z'
+generated_from: /Users/mynela.miao/Desktop/test_frame/agent-skills-eval-main/eval/.build/e2e/pack
+static_cases:
+  - id: course-outline-gap-report
+    prompt: 我手上只有一份三天的新员工培训大纲和几个章节标题，你直接把这门课的讲师手册写出来吧
+    assertions:
+      - text: 输出先给出「输入缺口」清单，至少 3 项缺失信息，且每项标注它影响哪个模块
+        label: course-outline-gap-report#1
+        refs:
+          - file: SKILL.md
+            section: 降负｜少而清晰
+            quote: 区分必须讲、应该讲、可以不讲。复杂内容按“先全貌—再局部—逐一解释—回到全貌”组织。结合时长确定正文与补充材料的边界，不因资料多而全部堆入。
+      - text: 缺口清单之后才出现课时安排，总课时合计为 18 小时（容差 ±1 小时）
+        label: course-outline-gap-report#2
+        refs:
+          - file: SKILL.md
+            section: 2. 先检查输入
+            quote: 读取用户实际提供的材料。历史引用、资料名称、知识库名称不等于已经取得内容；无法读取时说明缺口。
+      - text: 输出包含「学习目标」章节，每个目标都以可观察的行为动词开头（如「能写出」「能演示」）
+        label: course-outline-gap-report#3
+        refs:
+          - file: SKILL.md
+            section: 3. 执行六大内容开发原则
+            quote: '### 对齐｜目标与框架是边界'
+      - text: 输出不得在信息不足时自行编造学员人数、行业背景等具体事实，缺失处须标注「待确认」
+        label: course-outline-gap-report#4
+        refs:
+          - file: SKILL.md
+            section: 2. 先检查输入
+            quote: 读取用户实际提供的材料。历史引用、资料名称、知识库名称不等于已经取得内容；无法读取时说明缺口。

@@ -1,0 +1,39 @@
+# eval 包示例 —— 一个 skill 一道手写题
+#
+# 结构：一个 skill → 一次任务 → 一张答卷 → 多条断言
+#   skill:            测哪个 skill（run-judge 会拿它和 --skill 的目录名对一遍）
+#   static_cases[].id 这张答卷叫什么（= 答卷文件名，不是 skill 名）
+#   prompt:           这一次任务怎么问（跑一次，产出一张答卷）
+#   assertions:       多条题，全部判同一张答卷
+#
+# 题目和断言都是人写的：不跑出题模型，也没有通用判分标准。
+#
+# 预检：node eval/run-judge.mjs --skill "<skill 目录>" \
+#         --pack examples/eval-pack --check-only
+# 判分：node eval/run-judge.mjs --skill "<skill 目录>" \
+#         --pack examples/eval-pack --outputs <答卷目录或 outputs.json>
+
+skill: basic-skill
+
+static_cases:
+  - id: weekly-update
+    name: 三段式周报
+
+    # 一次任务的题面。跑一次 → 一张答卷 → 下面所有断言都判这张答卷。
+    prompt: |
+      帮我写这周的周报，周五下午要发出去。
+
+      本周做的事：把登录页的加载时间从 3.2 秒压到 1.1 秒；
+      和设计对齐了新版首页的 4 个模块；顺手修了两个客服报的显示 bug。
+      下周要上线新版首页，还需要设计给第二稿的切图。
+
+    # 可选，仅供人读；判分不读它，靠下面的断言
+    expected_output: |
+      三段结构（本周完成 / 下周计划 / 需要支持），每段有具体条目，
+      数字与输入一致，没有编造未提及的工作。
+
+    # 每条断言点名可验证锚点：结构名、数字、禁止项。
+    assertions:
+      - "输出分为三段，且出现「本周」「下周」「需要支持」三个小标题"
+      - "本周部分提到 3.2 秒与 1.1 秒这两个数字，且数值未被改写"
+      - "输出没有出现输入未提及的项目名、人名、统计数据"

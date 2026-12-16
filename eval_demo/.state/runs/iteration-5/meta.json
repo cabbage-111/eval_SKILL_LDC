@@ -1,0 +1,11 @@
+{
+  "name": "course-architecture-design",
+  "slug": "course-architecture-design",
+  "relPath": "",
+  "target": "external-model",
+  "judge": "qwen2.5:7b-instruct",
+  "modes": [
+    "with_skill"
+  ],
+  "generated_at": "2026-11-11T07:37:37.978Z"
+}

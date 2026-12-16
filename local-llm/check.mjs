@@ -164,15 +164,18 @@ async function main() {
   }
 
   section("4. 上下文窗口（截断检测）");
-  const marker = "ZX-4821";
+  // marker 随机生成：模型无法靠猜，召回成功即可证明它真的看到了消息开头。
+  // 注意：不要把 "system" 这个词写进指令 —— 小模型会把角色名当成答案吐出来，
+  // 造成「看起来像截断」的假 FAIL。
+  const marker = `ZX-${Math.floor(1000 + Math.random() * 9000)}`;
   const filler = "The quick brown fox jumps over the lazy dog. ".repeat(440);
   try {
     const r = await chat(TARGET, [
-      { role: "system", content: `${marker}\n${filler}\n请只回答 system 消息最开头的标记代码。` },
-      { role: "user", content: "标记代码是什么？只输出代码本身。" },
+      { role: "system", content: `${marker}\n${filler}\n开头那串编号很重要，请记住它。` },
+      { role: "user", content: "开头给你的那串编号是什么？只输出编号本身，不要解释。" },
     ]);
     const passed = r.text.includes(marker);
-    record("长上下文未截断", passed, passed ? `${r.ms}ms` : `回答为「${r.text.trim().slice(0, 40)}」，疑似 num_ctx 太小`);
+    record("长上下文未截断", passed, passed ? `${r.ms}ms` : `未召回 ${marker}，回答为「${r.text.trim().slice(0, 40)}」，疑似 num_ctx 太小`);
     if (!passed) {
       console.log("\nOllama 超长时会从前面截断，SKILL.md 开头被吃掉。用 Modelfile 的 PARAMETER num_ctx 放大。");
     }

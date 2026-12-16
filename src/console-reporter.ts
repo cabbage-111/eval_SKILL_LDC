@@ -27,6 +27,7 @@ import type {
   SuiteStartEvent,
   ToolCall,
 } from "./types.js";
+import { formatAssertionRefs } from "./assertion-meta.js";
 
 export interface ConsoleReporterOptions {
   /**
@@ -249,6 +250,8 @@ export function consoleReporter(options: ConsoleReporterOptions = {}): (event: S
         const status = r.passed ? paint("green", "PASS") : paint("red", "FAIL");
         write(`      ${num} ${status} ${paint("gray", "\u2014")} ${clip(r.text, snippetLength)}`);
         if (r.evidence) write(`         ${paint("gray", "evidence:")} ${clip(r.evidence, snippetLength)}`);
+        const attribution = [r.label, formatAssertionRefs(r.refs)].filter(Boolean).join(" \u00b7 ");
+        if (attribution) write(`         ${paint("gray", "source:")} ${clip(attribution, snippetLength)}`);
       }
     }
 

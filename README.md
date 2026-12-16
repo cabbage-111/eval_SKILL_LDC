@@ -171,10 +171,10 @@ and `--report-output`. Supplied CLI flags override matching config values.
 | `root` | string | `.` | Directory scanned recursively for `SKILL.md` files. Positional CLI arg. |
 | `workspace` | string | `./agent-skills-workspace` | Output directory for run artifacts (per-eval outputs, `grading.json`, `benchmark.json`, `meta.json`). |
 | `baseline` | boolean | `false` | When `true`, runs each eval both `with_skill` and `without_skill` so the report shows the lift the skill provides. When `false`, only `with_skill` runs. |
-| `target` | string | `gpt-4o-mini` | Model under evaluation — the one the skill is meant to help. |
-| `judge` | string | value of `target` | Model that grades the rubric assertions. Set it to a stronger model than `target` for more reliable grading. |
-| `baseUrl` | string | `OPENAI_BASE_URL` env, else **required** | Base URL of the OpenAI-compatible API for both target and judge. |
-| `apiKeyEnv` | string | `OPENAI_API_KEY` | Name of the environment variable holding the API key (the key itself is never written to config). |
+| `target` | string | `deepseek-chat` | Model under evaluation — the one the skill is meant to help. |
+| `judge` | string | value of `target` | Model that grades the assertions. Set it to a stronger model than `target` for more reliable grading. |
+| `baseUrl` | string | `OPENAI_BASE_URL` env, else the built-in cloud endpoint (`https://api.deepseek.com/v1`) | Base URL of the OpenAI-compatible API for both target and judge. An unconfigured run goes to a hosted API, never to a local server. |
+| `apiKeyEnv` | string | `OPENAI_API_KEY`, or `DEEPSEEK_API_KEY` for the built-in cloud endpoint | Name of the environment variable holding the API key (the key itself is never written to config). |
 | `include` | string[] | all discovered skills | Glob(s) matched against each skill's path; only matching skills run. Repeatable `--include` on the CLI. |
 | `exclude` | string[] | none | Glob(s) matched against each skill's path; matching skills are skipped. Applied after `include`. Repeatable `--exclude`. |
 | `evalIds` | string[] | all cases | Select IDs within every selected skill. Repeat `--eval-id` on the CLI; SDK also accepts numeric IDs. Missing IDs fail the run. |

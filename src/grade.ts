@@ -1,23 +1,28 @@
 import type { Provider } from "./provider.js";
 import type { ProviderResult } from "./provider.js";
-import type { AttachedFile, ToolAssertion, ToolCall } from "./types.js";
+import type {
+  AssertionMeta,
+  AssertionResult,
+  AttachedFile,
+  GradingJson,
+  ToolAssertion,
+  ToolCall,
+} from "./types.js";
 
-export interface AssertionResult {
-  text: string;
-  passed: boolean;
-  evidence: string;
-}
-
-export interface GradingJson {
-  assertion_results: AssertionResult[];
-  summary: { passed: number; failed: number; total: number; pass_rate: number };
-}
+// Single source of truth: the shapes live in types.ts so `loadEvalPack`,
+// `runEval` and `gradeOutputs` cannot drift apart.
+export type { AssertionResult, GradingJson } from "./types.js";
 
 export interface GradeOutputsArgs {
   modelOutput: string;
   outputFiles?: AttachedFile[];
-  /** Free-form rubric assertions (graded by the LLM judge). */
+  /** Assertions graded by the LLM judge. */
   assertions: string[];
+  /**
+   * Per-assertion attribution, index-aligned with `assertions`. Attached to the
+   * matching result only — never sent to the judge.
+   */
+  assertionMeta?: AssertionMeta[];
   /** Structured tool calls captured from the target model's response, if any. */
   toolCalls?: ToolCall[];
   /** Deterministic tool-call assertions (graded locally, no judge involved). */
@@ -26,13 +31,20 @@ export interface GradeOutputsArgs {
   /** Inference parameters passed through to the judge model (passthrough). */
   judgeParams?: Record<string, unknown>;
   gradingPrompt?: string;
+  /**
+   * The case prompt the answer responds to. When present it is appended to a
+   * custom grading prompt so the judge has the source of truth for numbers,
+   * proper nouns and quoted originals instead of having them baked into each
+   * assertion. Ignored by the built-in English prompt.
+   */
+  casePrompt?: string;
 }
 
 export interface GradeOutputsResult {
   grading: GradingJson;
-  /** Final prompt sent to the judge (after any retry). Empty when no rubric assertions. */
+  /** Final prompt sent to the judge (after any retry). Empty when no assertions. */
   judgePrompt: string;
-  /** Raw text the judge returned. Empty when no rubric assertions. */
+  /** Raw text the judge returned. Empty when no assertions. */
   judgeResponse: string;
 }
 
@@ -56,7 +68,30 @@ function summarize(grades: AssertionResult[]): GradingJson["summary"] {
   return { passed, failed, total, pass_rate: total === 0 ? 1 : passed / total };
 }
 
-function normalizeRubricGrading(raw: unknown, assertions: string[]): AssertionResult[] {
+/**
+ * Copies the case-file attribution onto a graded result. `text` stays the
+ * assertion string the judge saw; `label` / `refs` are pure side-channel and
+ * are only written when the case actually declared them.
+ */
+function withMeta(result: AssertionResult, meta: AssertionMeta | undefined): AssertionResult {
+  if (!meta || (!meta.id && !meta.label && !meta.refs)) return result;
+  return {
+    ...result,
+    ...(meta.id ? { id: meta.id } : {}),
+    ...(meta.label ? { label: meta.label } : {}),
+    ...(meta.refs ? { refs: meta.refs } : {}),
+  };
+}
+
+function metaAt(meta: AssertionMeta[] | undefined, index: number): AssertionMeta | undefined {
+  return meta?.[index];
+}
+
+function normalizeAssertionGrading(
+  raw: unknown,
+  assertions: string[],
+  meta?: AssertionMeta[]
+): AssertionResult[] {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new Error("grading response must be an object");
   }
@@ -68,22 +103,30 @@ function normalizeRubricGrading(raw: unknown, assertions: string[]): AssertionRe
   return assertions.map((text, index) => {
     const rawResult = rawResults[index] as unknown;
     if (!rawResult || typeof rawResult !== "object" || Array.isArray(rawResult)) {
-      return { text, passed: false, evidence: "judge omitted this assertion result" };
+      return withMeta({ text, passed: false, evidence: "judge omitted this assertion result" }, metaAt(meta, index));
     }
     const r = rawResult as Record<string, unknown>;
-    return {
-      text,
-      passed: r.passed === true,
-      evidence: typeof r.evidence === "string" && r.evidence.trim()
-        ? r.evidence.trim()
-        : "judge did not provide concrete evidence",
-    };
+    return withMeta(
+      {
+        text,
+        passed: r.passed === true,
+        evidence:
+          typeof r.evidence === "string" && r.evidence.trim()
+            ? r.evidence.trim()
+            : "judge did not provide concrete evidence",
+      },
+      metaAt(meta, index)
+    );
   });
 }
 
-function failClosed(assertions: string[], response: string): AssertionResult[] {
+function failClosed(
+  assertions: string[],
+  response: string,
+  meta?: AssertionMeta[]
+): AssertionResult[] {
   const evidence = `judge returned unparseable response: ${truncate(response, 500)}`;
-  return assertions.map((text) => ({ text, passed: false, evidence }));
+  return assertions.map((text, index) => withMeta({ text, passed: false, evidence }, metaAt(meta, index)));
 }
 
 function serializeToolCalls(toolCalls: ToolCall[] | undefined): string {
@@ -98,13 +141,23 @@ function serializeToolCalls(toolCalls: ToolCall[] | undefined): string {
     .join("\n\n");
 }
 
-function renderRubricPrompt(
+function renderGradingPrompt(
   args: GradeOutputsArgs,
   previousBadResponse?: string
 ): string {
   if (args.gradingPrompt) {
+    // The case prompt is the reference the judge checks quoted originals,
+    // numbers and proper nouns against. Without it, assertions would have to
+    // carry case-specific material, which makes them unreadable across cases.
+    const caseSection = args.casePrompt
+      ? [
+          "",
+          "本次题面（用户原话；核对原句、数字与专名时以此为准，答卷未覆盖题面要求本身就是失败）：",
+          args.casePrompt,
+        ].join("\n")
+      : "";
     return [
-      args.gradingPrompt,
+      args.gradingPrompt + caseSection,
       "",
       "Assertions:",
       JSON.stringify(args.assertions, null, 2),
@@ -114,12 +167,15 @@ function renderRubricPrompt(
       args.toolCalls && args.toolCalls.length > 0
         ? `\n\nTool calls (structured):\n${serializeToolCalls(args.toolCalls)}`
         : "",
-    ].join("\n");
+    ].filter(Boolean).join("\n");
   }
 
   const files = (args.outputFiles ?? [])
     .map((file) => `<output_file path="${file.path}" kind="${file.kind}">\n${file.content}\n</output_file>`)
     .join("\n\n") || "No output files were captured.";
+
+  const shape =
+    '{"assertion_results":[{"text":"...","passed":true,"evidence":"..."}],"summary":{"passed":0,"failed":0,"total":0,"pass_rate":0}}';
 
   return [
     "You are grading an agentskills.io evaluation run.",
@@ -132,7 +188,7 @@ function renderRubricPrompt(
     "- Tool calls (when present) are authoritative evidence of model behavior.",
     "",
     "Return STRICT JSON only. No markdown. Shape:",
-    '{"assertion_results":[{"text":"...","passed":true,"evidence":"..."}],"summary":{"passed":0,"failed":0,"total":0,"pass_rate":0}}',
+    shape,
     "",
     "Rules:",
     "- Include every assertion exactly once and copy the full assertion text verbatim into text.",
@@ -401,27 +457,37 @@ export async function gradeOutputs(args: GradeOutputsArgs): Promise<GradeOutputs
   let badResponse = "";
   let lastPrompt = "";
   let lastText = "";
-  let rubricResults: AssertionResult[] | undefined;
+  let parsed: Record<string, unknown> | undefined;
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    lastPrompt = renderRubricPrompt(args, badResponse || undefined);
+    lastPrompt = renderGradingPrompt(args, badResponse || undefined);
     const response = await callJudge(args.judge.provider, lastPrompt, args.judgeParams);
     lastText = response.output || response.error || "";
     try {
-      rubricResults = normalizeRubricGrading(JSON.parse(extractJsonObject(lastText)), args.assertions);
+      const candidate: unknown = JSON.parse(extractJsonObject(lastText));
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+        throw new Error("grading response must be an object");
+      }
+      // Validate the assertion section eagerly so a malformed response is
+      // retried instead of silently scoring every assertion as failed.
+      normalizeAssertionGrading(candidate, args.assertions, args.assertionMeta);
+      parsed = candidate as Record<string, unknown>;
       break;
     } catch {
       badResponse = lastText;
     }
   }
 
-  if (!rubricResults) {
-    rubricResults = failClosed(args.assertions, badResponse);
-  }
+  const judgeResults = parsed
+    ? normalizeAssertionGrading(parsed, args.assertions, args.assertionMeta)
+    : failClosed(args.assertions, badResponse, args.assertionMeta);
 
-  const combined = [...rubricResults, ...toolResults];
+  const combined = [...judgeResults, ...toolResults];
   return {
-    grading: { assertion_results: combined, summary: summarize(combined) },
+    grading: {
+      assertion_results: combined,
+      summary: summarize(combined),
+    },
     judgePrompt: lastPrompt,
     judgeResponse: lastText,
   };

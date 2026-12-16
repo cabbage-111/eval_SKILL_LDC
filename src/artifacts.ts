@@ -20,7 +20,7 @@ export interface RunPrompts {
   system?: string;
   /** User message sent to the target model. */
   user: string;
-  /** Final prompt sent to the rubric judge for grading. */
+  /** Final prompt sent to the judge for grading. */
   judgePrompt?: string;
   /** Number of attached eval files. */
   fileCount: number;

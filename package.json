@@ -30,6 +30,10 @@
       "import": "./dist/config.js",
       "types": "./dist/config.d.ts"
     },
+    "./model-config": {
+      "import": "./dist/model-config.js",
+      "types": "./dist/model-config.d.ts"
+    },
     "./reporters": {
       "import": "./dist/jsonl-reporter.js",
       "types": "./dist/jsonl-reporter.d.ts"
@@ -55,6 +59,9 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test test/*.test.mjs",
+    "eval:cloud": "node dist/cli.js --config agent-skills-eval.cloud.yaml",
+    "eval:multi": "node dist/cli.js --config agent-skills-eval.multi.yaml",
+    "eval:local": "node dist/cli.js --config agent-skills-eval.local.yaml",
     "clean": "rm -rf dist",
     "prepack": "npm run build",
     "prepublishOnly": "npm test"

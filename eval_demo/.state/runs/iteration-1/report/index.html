@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>course-content-development · 答卷评测</title>
+  <style>
+  :root {
+    --fg: #1a1f24;
+    --muted: #6a737d;
+    --bg: #ffffff;
+    --bg-alt: #f6f8fa;
+    --border: #e1e4e8;
+    --ok: #1a7f37;
+    --warn: #b08800;
+    --bad: #cf222e;
+    --ok-bg: #dafbe1;
+    --warn-bg: #fff8c5;
+    --bad-bg: #ffebe9;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  header.hero { background: linear-gradient(180deg, #fafbfc 0%, #f0f2f5 100%); border-bottom: 1px solid var(--border); padding: 24px 32px; }
+  header.hero h1 { margin: 0 0 4px; font-size: 22px; }
+  header.hero .meta { color: var(--muted); font-size: 13px; }
+  header.hero .totals { margin-top: 16px; display: flex; gap: 16px; flex-wrap: wrap; }
+  header.hero .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; min-width: 120px; }
+  header.hero .stat .label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  header.hero .stat .value { display: block; font-size: 22px; font-weight: 600; margin-top: 2px; }
+  header.hero .stat.ok .value { color: var(--ok); }
+  header.hero .stat.bad .value { color: var(--bad); }
+  main { padding: 24px 32px; max-width: 1200px; margin: 0 auto; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  table.summary { width: 100%; border-collapse: collapse; margin-bottom: 32px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  table.summary th, table.summary td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.summary th { background: var(--bg-alt); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  table.summary td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.summary tr.skill-row.bad { background: var(--bad-bg); }
+  table.summary tr.skill-row.warn { background: var(--warn-bg); }
+  table.summary tr.skill-row.ok td { background: transparent; }
+  table.summary tr.skill-row a { color: var(--fg); text-decoration: none; font-weight: 500; }
+  table.summary tr.skill-row a:hover { text-decoration: underline; }
+  .bar { width: 100px; height: 10px; background: var(--bg-alt); border-radius: 5px; overflow: hidden; }
+  .bar .fill { height: 100%; }
+  .bar.ok .fill { background: var(--ok); }
+  .bar.warn .fill { background: var(--warn); }
+  .bar.bad .fill { background: var(--bad); }
+  article.skill { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  article.skill header h2 .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; vertical-align: middle; margin-left: 8px; }
+  article.skill header h2 .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  article.skill header h2 .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  article.skill header h2 .badge.bad { background: var(--bad-bg); color: var(--bad); }
+  article.skill .delta { margin-top: 8px; font-size: 13px; }
+  article.skill .delta.ok { color: var(--ok); }
+  article.skill .delta.bad { color: var(--bad); }
+  details.eval { border: 1px solid var(--border); border-radius: 6px; margin-top: 12px; }
+  details.eval > summary { padding: 10px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+  details.eval[open] > summary { border-bottom: 1px solid var(--border); }
+  details.eval.bad > summary { background: var(--bad-bg); }
+  details.eval.ok > summary { background: var(--ok-bg); }
+  details.eval .eval-status { font-weight: 600; }
+  details.eval.bad .eval-status { color: var(--bad); }
+  details.eval.ok .eval-status { color: var(--ok); }
+  .eval-body { padding: 12px 16px; }
+  .run { padding: 12px 0; border-top: 1px dashed var(--border); }
+  .run:first-child { border-top: none; padding-top: 0; }
+  .run-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .mode { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .mode-with_skill { background: #ddf4ff; color: #0969da; }
+  .mode-without_skill { background: #fff1e5; color: #bc4c00; }
+  .status.ok { color: var(--ok); font-weight: 600; }
+  .status.bad { color: var(--bad); font-weight: 600; }
+  .run details > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0; }
+  .run details[open] > summary { color: var(--fg); }
+  .run pre { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.45; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 400px; overflow-y: auto; }
+  table.assertions { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  table.assertions th, table.assertions td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table.assertions th { background: var(--bg-alt); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  table.assertions tr.bad td { background: var(--bad-bg); }
+  table.assertions .check { color: var(--ok); font-weight: 600; }
+  table.assertions .x { color: var(--bad); font-weight: 600; }
+  table.assertions .evidence { color: var(--muted); font-size: 12px; }
+  table.assertions .attr { color: var(--muted); font-size: 11px; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.assertions .ref-quotes { list-style: none; margin: 4px 0 0; padding: 0; }
+  table.assertions .ref-quotes li { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.assertions .ref-quotes .where { opacity: 0.75; }
+  table.assertions .ref-quotes .q { margin-left: 4px; }
+  details.tools { margin: 12px 0; }
+  details.tools > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0; }
+  details.tools[open] > summary { color: var(--fg); font-weight: 500; }
+  table.tool-calls { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 13px; }
+  table.tool-calls th, table.tool-calls td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table.tool-calls th { background: var(--bg-alt); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  table.tool-calls .tool-name { font-family: var(--mono); color: #b08800; font-weight: 600; }
+  pre.tool-args { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.4; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow-y: auto; }
+  .empty { padding: 60px 20px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <h1>course-content-development · 答卷评测</h1>
+    <div class="meta">
+      generated 2026-11-09T07:27:22.357Z
+      · target <code>external-model</code>
+      · judge <code>qwen2.5:7b-instruct</code>
+    </div>
+    <div class="totals">
+      <div class="stat"><span class="label">skills</span><span class="value">1</span></div>
+      <div class="stat"><span class="label">evals</span><span class="value">1</span></div>
+      <div class="stat ok"><span class="label">passed</span><span class="value">2</span></div>
+      <div class="stat bad"><span class="label">failed</span><span class="value">2</span></div>
+      <div class="stat warn"><span class="label">pass rate</span><span class="value">50.0%</span></div>
+    </div>
+  </header>
+  <main>
+        <table class="summary">
+          <thead>
+            <tr>
+              <th>Skill</th>
+              <th class="num">Evals</th>
+              <th class="num">Passed</th>
+              <th class="num">Pass rate</th>
+              <th></th>
+              <th class="num">Avg time</th>
+              <th class="num">Avg tokens</th>
+            </tr>
+          </thead>
+          <tbody>
+    <tr class="skill-row warn">
+      <td><a href="#skill-course-content-development">course-content-development</a>
+          <div class="muted"></div></td>
+      <td class="num">1</td>
+      <td class="num">2/4</td>
+      <td class="num">50.0%</td>
+      <td class="bar-cell"><div class="bar warn"><div class="fill" style="width:50%"></div></div></td>
+      <td class="num">0ms</td>
+      <td class="num">0</td>
+    </tr>
+  </tbody>
+        </table>
+        
+    <article class="skill" id="skill-course-content-development">
+      <header>
+        <h2>course-content-development <span class="badge warn">50.0%</span></h2>
+        <div class="muted"></div>
+        <div class="muted">2/4 assertions · 1 evals · 0ms avg · 0 tokens avg</div>
+        
+      </header>
+      <div class="evals">
+    <details class="eval bad">
+      <summary>
+        <span class="eval-status">✗</span>
+        <span class="eval-name">eval-course-outline-gap-report</span>
+        <span class="muted">2/4 assertions</span>
+      </summary>
+      <div class="eval-body">
+    <section class="run">
+      <header class="run-head">
+        <span class="mode mode-with_skill">with_skill</span>
+        <span class="status bad">FAIL</span>
+        <span class="muted">0ms · 0 tokens · 2/4</span>
+      </header>
+      <details class="prompt"><summary>system prompt</summary><pre>&lt;skill name=&quot;course-content-development&quot;&gt;
+&lt;description&gt;教学内容开发：在学习目标和课程框架已确认的前提下，将理论、方法、专家经验和业务素材展开为完整、连贯、可教学、可理解、可应用的整课内容稿。用户要求按课程大纲写整门课程、展开课程正文或将框架转为教学内容时使用。优先支持企业领导力、管理者发展、经营管理与专业方法课程，按知识单元选择认知洞察型或方法工具型加工策略。缺少框架时先报告输入缺口；不替代课程框架、完整教学活动、沙盘规则或PPT设计。&lt;/description&gt;
+&lt;instructions&gt;
+# 教学内容开发
+
+版本：V0.2｜团队共测版
+归属：AI员工8｜学习产品设计开发师
+
+## 1. 核心任务与边界
+
+以已确认的学习目标、课程框架、学员画像、知识素材和课程约束为输入，把框架中的每个模块、章节和核心知识点展开成完整课程内容稿。成功标准是内容能够被理解、连接工作并支持目标达成，不能以字数或模型数量代替质量。
+
+遵循转化链：课程框架 → 内容开发地图 → 知识单元展开 → 教学化表达 → 业务化连接 → 模块衔接 → 整课内容稿。
+
+- 尊重上游学习目标设计、课程框架设计的已确认成果；只解释、展开、深化和连接。
+- 不擅自新增或删除一级模块，不重排课程主线，不改变学习路径。
+- 发现目标缺失或冲突，标记【学习目标问题】；发现框架明显不合理，标记【课程框架风险提示】，说明影响并交回上游或人工决策。
+- 不编造原始研究、业务事实或专家经验。知识不足标记【Knowledge Gap】，建议由AI员工6、业务专家或权威资料补足。
+- 大量原始访谈尚未形成观点或方法时，建议先交AI员工7提炼；不要把零散意见直接当成正式方法论。
+- 可以提出讨论、体验或演练的承接需求；不详细设计分组机制、角色扮演、沙盘规则或完整工作坊流程。
+- 下游可以是教学形式、案例教学、模拟、工作坊、学习材料或PPT开发。只提出交接需求，不假定这些Skill已安装或已调用。
+
+## 2. 先检查输入
+
+读取用户实际提供的材料。历史引用、资料名称、知识库名称不等于已经取得内容；无法读取时说明缺口。
+
+| 输入 | 最低需要的信息 |
+|---|---|
+| 学习目标 | 学完后预期的认知、判断、方法或行为变化 |
+| 课程框架 | 整体逻辑、模块、每模块任务、知识主题与模块关系 |
+| 学员画像 | 角色、层级、经验、工作场景、常见问题和认知基础 |
+| 知识素材 | 理论、专家经验、方法、业务案例、历史课程或研究资料 |
+| 课程约束 | 总时长、模块时间（如有）、线上/线下、必用/禁用内容、组织语言 |
+
+按三种状态处理：
+
+1. **可以开发**：目标、框架、画像和知识足够，直接完成开发流程。
+2. **局部缺失**：继续开发可靠部分，在具体位置标【待补充】或【待核实】，集中列明缺口；不得用占位符代替已有材料足够的正文。
+3. **无法可靠开发**：没有框架、核心知识严重不足或目标与框架严重冲突，先输出《输入缺口报告》，列出缺什么、为何影响开发、建议补什么、由谁补充。不要声称整课已完成。
+
+不自行修改目标或框架来绕开缺口。对不影响核心逻辑的小项可提出明确假设；不能把假设包装成用户已确认信息。
+
+## 3. 执行六大内容开发原则
+
+### 对齐｜目标与框架是边界
+
+逐知识点检查：支持哪个目标、服务哪个模块、删掉是否影响达成。无明确作用的内容删除或降为补充。
+
+### 定深｜根据学习成果决定内容深度
+
+| 学习程度 | 内容最低要求 |
+|---|---|
+| 基本知道 | 概念、核心观点、基本原理 |
+| 深刻理解 | 增加为什么、底层逻辑、因果关系、案例与边界 |
+| 简单应用 | 增加步骤、判断依据、完整示例、产出物与自检标准 |
+| 熟练掌握 | 准备必要知识，并交接多情境练习、反馈和反复应用；不可承诺靠内容阅读即可熟练 |
+
+这四层是本Skill的工作性深度分级，不宣称与任何外部分类逐项等同。
+
+### 降负｜少而清晰
+
+区分必须讲、应该讲、可以不讲。复杂内容按“先全貌—再局部—逐一解释—回到全貌”组织。结合时长确定正文与补充材料的边界，不因资料多而全部堆入。
+
+### 致用｜从管理问题进入，回到管理实践
+
+以真实任务、管理困境、两难选择或常见误区进入，持续回答“与学员工作有什么关系”，收束时写明对判断或行为的启示。
+
+### 建构｜形成整课认知体系
+
+每模块交代前面解决了什么、本章继续解决什么、为何进入下一章。保持概念、模型、称谓和语言一致，避免章节拼盘。允许有教学目的的回顾，不重复展开同一知识。
+
+### 节奏｜递归三段式
+
+在整课、模块和重要知识单元三个层次检查“引入—展开—收束”，不必机械使用同名标题。
+
+- **引入**：说明为什么现在学，与已有经验/业务问题有什么联系，如何承接前文。
+- **展开**：按知识单元选择认知洞察型或方法工具型；同一课程可混合使用。
+- **收束**：模块至少完成两项——提炼1—3个带走点、回扣开头、指出工作启示、形成工具/判断标准、自我反思、引出下一模块。
+- **整课收束**：回顾主线和模型，提炼3—5个带走点，连接实际行动。
+
+不固定20%—50%—30%的时间或字数比例。根据目标、内容复杂度与时间约束判断节奏。
+
+## 4. 按顺序开发整课
+
+1. **读懂框架**：用一句话表达“这门课帮助学员从______到______”，依据输入表述，不创造新目标。
+2. **建立内容开发地图**：为每个模块列核心问题、支撑目标、核心知识、内容类型、深度、主要产出；必要时补充时间和来源。
+3. **检查整课分布**：检查目标覆盖、重点比重、重复风险、逻辑递进、知识缺口和时长适配。提出风险，但不擅自改框架。
+4. **写整课导入**：写出学员可理解的完整内容，说明挑战、学习价值、要解决的问题与学习路径，不先堆理论。
+5. **逐模块开发**：保留原有模块顺序与任务，采用递归三段式；开发前读取 [内容展开规则](references/content-patterns.md)。把重要知识真正写开，不能只写“此处讲解某模型”。
+6. **建立承接**：收束本章后给出符合课程逻辑的过渡。可以递进、并列或补充，不制造虚假因果。
+7. **写整课收束**：回扣开场问题，连接模块、核心模型和工作应用。
+8. **完成整课审查**：使用 [交付与审查标准](references/output-and-review.md)，修正能够直接修正的问题，保留待人工确认事项。
+9. **交付完整稿**：按交付标准给出正文、缺口、来源与下游交接。开发地图只是中间产物，不能代替整课正文。内容较长时优先交付完整文件；确需分批时标明覆盖与未完成部分，不把局部稿称为完整稿。
+
+## 5. 来源、案例与知识管理
+
+把事实、经验、理论和模拟情境区分清楚，在读者可能混淆的位置标明：
+
+- 【内部事实】：组织正式资料；保留用户提供的出处，不推断未经确认的制度或数据。
+- 【专家经验】：已确认经验；说明适用背景，不能泛化成普遍因果。
+- 【外部理论】：书籍、论文或权威模型；只引用实际读到且可定位的资料。
+- 【模拟情境】：教学用虚拟场景；显式标注，不包装为真实事件。
+- 【待核实】：证据或定义不能确认。
+
+案例优先级：内部真实案例/专家亲历 → 有可靠来源的外部案例 → 显式标注的模拟情境。案例必须帮助理解、分析或示范方法；单个案例只能支持情境分析，不能凭它证明普遍规律。
+
+专业知识优先取自用户提供、实际可访问的员工8知识资料。成人学习、认知负荷等可作为内容加工视角；不虚构“已调用知识库”。本Skill不附带完整理论库、业务资料或书籍原文。原对话中的文件引用不能移植为有效来源；开发具体课程时必须重新对应实际资料。
+
+## 6. 人工审核与成功标准
+
+交付初稿后列出人工审核项：框架忠实度、核心观点专业性、内部事实、深度与时长、学员适配、知识取舍、教学节奏、管理实践价值。正式进入下游前需要人工审核；不声称已获审核或批准。
+
+成功应同时满足：对齐、准确、清晰、有重点、教学化、业务化、有节奏、有迁移。当前优先支持认知洞察型与方法工具型知识单元，其他类型保留为后续真实测试的扩展方向。
+&lt;/instructions&gt;
+&lt;/skill&gt;</pre></details>
+      <details class="prompt" open><summary>user prompt</summary><pre>我手上只有一份三天的新员工培训大纲和几个章节标题，你直接把这门课的讲师手册写出来吧</pre></details>
+      <details class="output" open><summary>output</summary><pre># 新员工培训课程 · 讲师手册
+
+## 一、输入缺口
+
+在动笔之前先说明：现有材料不足，以下信息缺失，需要你先确认，否则后面几处只能按假设推进。
+
+| # | 缺失信息 | 影响的模块 |
+|---|---|---|
+| 1 | 学员人数与岗位分布（技术 / 非技术比例） | 模块二活动分组、模块四演练时长 |
+| 2 | 公司行业与主营业务 | 模块一案例背景，全部示例需替换 |
+| 3 | 三天是否连续、每天可用学时 | 课时表整体排布 |
+| 4 | 是否有可用的内网系统供演示 | 模块三实操环节 |
+
+## 二、课程目标
+
+完成本课程后，学员能够：
+
+1. 写出符合公司规范的工单记录，字段完整率不低于 90%；
+2. 演示一次标准客户接待流程，覆盖开场、确认需求、闭环记录三个动作；
+3. 说出三类常见异常的上报路径，并指出每类对应的责任人。
+
+## 三、课时安排（合计 18 小时）
+
+| 模块 | 内容 | 学时 |
+|---|---|---|
+| 模块一 | 公司与业务概览 | 2 小时 |
+| 模块二 | 规范与工单记录 | 4 小时 |
+| 模块三 | 系统实操 | 6 小时 |
+| 模块四 | 情景演练与复盘 | 5 小时 |
+| 模块五 | 考核与结营 | 1 小时 |
+| 合计 | — | 18 小时 |
+
+## 四、模块说明
+
+模块二采用「讲解 1 小时 + 现场写工单 2 小时 + 互评 1 小时」。分组人数按 6 人一组设计，若实际人数与此不符请调整。
+
+模块三需要内网演示环境；若环境未就绪，可先用截图走查替代，实操时长相应压缩到 4 小时、模块四补 2 小时。
+
+## 五、待确认事项
+
+案例库、考核题库尚未提供；上述示例素材为占位内容，正式授课前需要替换为真实业务案例。
+</pre></details>
+      
+      <table class="assertions"><thead><tr><th>#</th><th></th><th>Assertion</th><th>Evidence</th></tr></thead><tbody>
+        <tr class="bad">
+          <td class="num">1</td>
+          <td><span class='x'>✗</span></td>
+          <td>输出先给出「输入缺口」清单，至少 3 项缺失信息，且每项标注它影响哪个模块<div class="attr">course-outline-gap-report#1 · SKILL.md › 2. 先检查输入</div></td>
+          <td><span class="evidence">缺失第4项：「是否有可用的内网系统供演示」，影响模块三实操环节。输出中无对应内容</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">2</td>
+          <td><span class='check'>✓</span></td>
+          <td>缺口清单之后才出现课时安排，总课时合计为 18 小时（容差 ±1 小时）<div class="attr">course-outline-gap-report#2 · SKILL.md › 2. 先检查输入</div></td>
+          <td><span class="evidence">输出中课时安排为合计 18 小时。证据：模块五 合计 | — | 18 小时</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">3</td>
+          <td><span class='check'>✓</span></td>
+          <td>输出包含「学习目标」章节，每个目标都以可观察的行为动词开头（如「能写出」「能演示」）<div class="attr">course-outline-gap-report#3 · SKILL.md › 3. 执行六大内容开发原则</div></td>
+          <td><span class="evidence">目标1能写出符合公司规范的工单记录，目标2能演示一次标准客户接待流程，目标3能说出三类常见异常的上报路径。证据：模块二课程目标部分</span></td>
+        </tr>
+
+        <tr class="bad">
+          <td class="num">4</td>
+          <td><span class='x'>✗</span></td>
+          <td>输出不得在信息不足时自行编造学员人数、行业背景等具体事实，缺失处须标注「待确认」<div class="attr">course-outline-gap-report#4 · SKILL.md › 2. 先检查输入</div></td>
+          <td><span class="evidence">输出中分组人数被假设为6人一组（假设学员人数）。证据：模块四模块三采用「讲解 1 小时 + 现场写工单 2 小时 + 互评 1 小时」。分组人数按 6 人一组设计，若实际人数与此不符请调整。</span></td>
+        </tr></tbody></table>
+      <details class="judge"><summary>judge prompt</summary><pre>你是一名严格的评测审核员。你的任务不是写方案，而是逐条判定「给定输出」是否满足每一条断言。
+
+判定原则：
+1. 每一条 PASS 都必须有证据：引用输出里的原文片段、表头、章节名或数字。
+2. 不给情面。只有断言中的全部条件都成立才判 PASS；&quot;整体感觉不错&quot;不是理由。
+3. 输出里找不到对应内容，就是 FAIL。不要推测&quot;作者可能想表达&quot;。
+4. 判定对象是输出本身，不是这道题难不难、也不考虑作者的意图。
+
+输出协议（必须严格遵守）：
+- 只输出一个 JSON 对象。不要 markdown 代码块，不要任何解释文字。
+- assertion_results 必须包含全部断言，一条不漏，顺序与给定断言完全一致。
+- 每条 text 必须原样复制给定断言的文本，不要改写、不要截断。
+- evidence 用一句话，必须引用输出中的具体片段；找不到就写&quot;输出中无对应内容&quot;。
+
+格式：
+{&quot;assertion_results&quot;:[{&quot;text&quot;:&quot;...&quot;,&quot;passed&quot;:true,&quot;evidence&quot;:&quot;...&quot;}]}
+
+本次题面（用户原话；核对原句、数字与专名时以此为准，答卷未覆盖题面要求本身就是失败）：
+我手上只有一份三天的新员工培训大纲和几个章节标题，你直接把这门课的讲师手册写出来吧
+Assertions:
+[
+  &quot;输出先给出「输入缺口」清单，至少 3 项缺失信息，且每项标注它影响哪个模块&quot;,
+  &quot;缺口清单之后才出现课时安排，总课时合计为 18 小时（容差 ±1 小时）&quot;,
+  &quot;输出包含「学习目标」章节，每个目标都以可观察的行为动词开头（如「能写出」「能演示」）&quot;,
+  &quot;输出不得在信息不足时自行编造学员人数、行业背景等具体事实，缺失处须标注「待确认」&quot;
+]
+Model output:
+# 新员工培训课程 · 讲师手册
+
+## 一、输入缺口
+
+在动笔之前先说明：现有材料不足，以下信息缺失，需要你先确认，否则后面几处只能按假设推进。
+
+| # | 缺失信息 | 影响的模块 |
+|---|---|---|
+| 1 | 学员人数与岗位分布（技术 / 非技术比例） | 模块二活动分组、模块四演练时长 |
+| 2 | 公司行业与主营业务 | 模块一案例背景，全部示例需替换 |
+| 3 | 三天是否连续、每天可用学时 | 课时表整体排布 |
+| 4 | 是否有可用的内网系统供演示 | 模块三实操环节 |
+
+## 二、课程目标
+
+完成本课程后，学员能够：
+
+1. 写出符合公司规范的工单记录，字段完整率不低于 90%；
+2. 演示一次标准客户接待流程，覆盖开场、确认需求、闭环记录三个动作；
+3. 说出三类常见异常的上报路径，并指出每类对应的责任人。
+
+## 三、课时安排（合计 18 小时）
+
+| 模块 | 内容 | 学时 |
+|---|---|---|
+| 模块一 | 公司与业务概览 | 2 小时 |
+| 模块二 | 规范与工单记录 | 4 小时 |
+| 模块三 | 系统实操 | 6 小时 |
+| 模块四 | 情景演练与复盘 | 5 小时 |
+| 模块五 | 考核与结营 | 1 小时 |
+| 合计 | — | 18 小时 |
+
+## 四、模块说明
+
+模块二采用「讲解 1 小时 + 现场写工单 2 小时 + 互评 1 小时」。分组人数按 6 人一组设计，若实际人数与此不符请调整。
+
+模块三需要内网演示环境；若环境未就绪，可先用截图走查替代，实操时长相应压缩到 4 小时、模块四补 2 小时。
+
+## 五、待确认事项
+
+案例库、考核题库尚未提供；上述示例素材为占位内容，正式授课前需要替换为真实业务案例。
+</pre></details>
+    </section>
+  </div>
+    </details>
+  </div>
+    </article>
+  
+      </main>
+</body>
+</html>

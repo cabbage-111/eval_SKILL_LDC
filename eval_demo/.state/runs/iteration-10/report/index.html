@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>course-architecture-design · 答卷评测</title>
+  <style>
+  :root {
+    --fg: #1a1f24;
+    --muted: #6a737d;
+    --bg: #ffffff;
+    --bg-alt: #f6f8fa;
+    --border: #e1e4e8;
+    --ok: #1a7f37;
+    --warn: #b08800;
+    --bad: #cf222e;
+    --ok-bg: #dafbe1;
+    --warn-bg: #fff8c5;
+    --bad-bg: #ffebe9;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  header.hero { background: linear-gradient(180deg, #fafbfc 0%, #f0f2f5 100%); border-bottom: 1px solid var(--border); padding: 24px 32px; }
+  header.hero h1 { margin: 0 0 4px; font-size: 22px; }
+  header.hero .meta { color: var(--muted); font-size: 13px; }
+  header.hero .totals { margin-top: 16px; display: flex; gap: 16px; flex-wrap: wrap; }
+  header.hero .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; min-width: 120px; }
+  header.hero .stat .label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  header.hero .stat .value { display: block; font-size: 22px; font-weight: 600; margin-top: 2px; }
+  header.hero .stat.ok .value { color: var(--ok); }
+  header.hero .stat.bad .value { color: var(--bad); }
+  main { padding: 24px 32px; max-width: 1200px; margin: 0 auto; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  table.summary { width: 100%; border-collapse: collapse; margin-bottom: 32px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  table.summary th, table.summary td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.summary th { background: var(--bg-alt); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  table.summary td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.summary tr.skill-row.bad { background: var(--bad-bg); }
+  table.summary tr.skill-row.warn { background: var(--warn-bg); }
+  table.summary tr.skill-row.ok td { background: transparent; }
+  table.summary tr.skill-row a { color: var(--fg); text-decoration: none; font-weight: 500; }
+  table.summary tr.skill-row a:hover { text-decoration: underline; }
+  .bar { width: 100px; height: 10px; background: var(--bg-alt); border-radius: 5px; overflow: hidden; }
+  .bar .fill { height: 100%; }
+  .bar.ok .fill { background: var(--ok); }
+  .bar.warn .fill { background: var(--warn); }
+  .bar.bad .fill { background: var(--bad); }
+  article.skill { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  article.skill header h2 .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; vertical-align: middle; margin-left: 8px; }
+  article.skill header h2 .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  article.skill header h2 .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  article.skill header h2 .badge.bad { background: var(--bad-bg); color: var(--bad); }
+  article.skill .delta { margin-top: 8px; font-size: 13px; }
+  article.skill .delta.ok { color: var(--ok); }
+  article.skill .delta.bad { color: var(--bad); }
+  details.eval { border: 1px solid var(--border); border-radius: 6px; margin-top: 12px; }
+  details.eval > summary { padding: 10px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+  details.eval[open] > summary { border-bottom: 1px solid var(--border); }
+  details.eval.bad > summary { background: var(--bad-bg); }
+  details.eval.ok > summary { background: var(--ok-bg); }
+  details.eval .eval-status { font-weight: 600; }
+  details.eval.bad .eval-status { color: var(--bad); }
+  details.eval.ok .eval-status { color: var(--ok); }
+  .eval-body { padding: 12px 16px; }
+  .run { padding: 12px 0; border-top: 1px dashed var(--border); }
+  .run:first-child { border-top: none; padding-top: 0; }
+  .run-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .mode { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .mode-with_skill { background: #ddf4ff; color: #0969da; }
+  .mode-without_skill { background: #fff1e5; color: #bc4c00; }
+  .status.ok { color: var(--ok); font-weight: 600; }
+  .status.bad { color: var(--bad); font-weight: 600; }
+  .run details > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0; }
+  .run details[open] > summary { color: var(--fg); }
+  .run pre { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.45; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 400px; overflow-y: auto; }
+  table.assertions { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  table.assertions th, table.assertions td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table.assertions th { background: var(--bg-alt); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  table.assertions tr.bad td { background: var(--bad-bg); }
+  table.assertions .check { color: var(--ok); font-weight: 600; }
+  table.assertions .x { color: var(--bad); font-weight: 600; }
+  table.assertions .evidence { color: var(--muted); font-size: 12px; }
+  table.assertions .attr { color: var(--muted); font-size: 11px; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.assertions .ref-quotes { list-style: none; margin: 4px 0 0; padding: 0; }
+  table.assertions .ref-quotes li { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.assertions .ref-quotes .where { opacity: 0.75; }
+  table.assertions .ref-quotes .q { margin-left: 4px; }
+  details.tools { margin: 12px 0; }
+  details.tools > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0; }
+  details.tools[open] > summary { color: var(--fg); font-weight: 500; }
+  table.tool-calls { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 13px; }
+  table.tool-calls th, table.tool-calls td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table.tool-calls th { background: var(--bg-alt); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  table.tool-calls .tool-name { font-family: var(--mono); color: #b08800; font-weight: 600; }
+  pre.tool-args { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.4; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow-y: auto; }
+  .empty { padding: 60px 20px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <h1>course-architecture-design · 答卷评测</h1>
+    <div class="meta">
+      generated 2026-11-11T09:24:55.167Z
+      · target <code>external-model</code>
+      · judge <code>deepseek/deepseek-v4.1-flash-1017</code>
+    </div>
+    <div class="totals">
+      <div class="stat"><span class="label">skills</span><span class="value">1</span></div>
+      <div class="stat"><span class="label">evals</span><span class="value">1</span></div>
+      <div class="stat ok"><span class="label">passed</span><span class="value">7</span></div>
+      <div class="stat bad"><span class="label">failed</span><span class="value">2</span></div>
+      <div class="stat warn"><span class="label">pass rate</span><span class="value">77.8%</span></div>
+    </div>
+  </header>
+  <main>
+        <table class="summary">
+          <thead>
+            <tr>
+              <th>Skill</th>
+              <th class="num">Evals</th>
+              <th class="num">Passed</th>
+              <th class="num">Pass rate</th>
+              <th></th>
+              <th class="num">Avg time</th>
+              <th class="num">Avg tokens</th>
+            </tr>
+          </thead>
+          <tbody>
+    <tr class="skill-row warn">
+      <td><a href="#skill-course-architecture-design">course-architecture-design</a>
+          <div class="muted"></div></td>
+      <td class="num">1</td>
+      <td class="num">7/9</td>
+      <td class="num">77.8%</td>
+      <td class="bar-cell"><div class="bar warn"><div class="fill" style="width:78%"></div></div></td>
+      <td class="num">0ms</td>
+      <td class="num">0</td>
+    </tr>
+  </tbody>
+        </table>
+        
+    <article class="skill" id="skill-course-architecture-design">
+      <header>
+        <h2>course-architecture-design <span class="badge warn">77.8%</span></h2>
+        <div class="muted"></div>
+        <div class="muted">7/9 assertions · 1 evals · 0ms avg · 0 tokens avg</div>
+        
+      </header>
+      <div class="evals">
+    <details class="eval bad">
+      <summary>
+        <span class="eval-status">✗</span>
+        <span class="eval-name">eval-course-architecture-design-case</span>
+        <span class="muted">7/9 assertions</span>
+      </summary>
+      <div class="eval-body">
+    <section class="run">
+      <header class="run-head">
+        <span class="mode mode-with_skill">with_skill</span>
+        <span class="status bad">FAIL</span>
+        <span class="muted">0ms · 0 tokens · 7/9</span>
+      </header>
+      <details class="prompt"><summary>system prompt</summary><pre>&lt;skill name=&quot;course-architecture-design&quot;&gt;
+&lt;description&gt;把已提供（或经确认）的学习目标、学员画像与课程约束，设计成可备课的课程架构，并交付严格按 training matrix 版式的《讲师内容大纲》——含模块/内容主题、分层授课要点、教学方法、媒介、组织形式、时长与起止时间。用于课程结构设计、模块划分、课程框架、训练矩阵/training matrix、讲师大纲编写，以及从既有课程或 Rundown 还原、调整架构。不用于只写学习目标、撰写整课知识正文或讲师逐字稿、设计活动主持脚本，也不用于制作 PPT。&lt;/description&gt;
+&lt;instructions&gt;
+# 课程架构设计
+
+把&quot;学员要发生什么变化&quot;落成&quot;培训师明天能照着备课的一行一行&quot;。架构的成品不是一段漂亮的课程理念，而是填好的矩阵：每一行说清讲什么、从哪些角度展开、先讲什么后讲什么、哪些是重点、用什么方式讲、占多长时间。
+
+业务方/PM 负责业务诊断与目标确认；本 skill 不替业务改目标、不判定培训是不是正确解法、不发明学员缺陷。上游若已有学习目标设计环节，沿用其判断口径（见 `references/goal-*.md`），只消费目标，不重写目标。
+
+## 交付什么
+
+默认交付两件东西，缺一不可：
+
+1. **课程矩阵文件**（`.xlsx`）：以 `assets/training-matrix.xlsx` 为版式基底，保持课程信息区、十列表头、Day 列合并、Time 三列公式、图例。这是主交付物。
+2. **内容开发交接附录**：原目标与达成证据、学员画像、知识类型与深度、可读素材、课程约束与确认状态。可与矩阵同工作簿分页，也可单独成文。
+
+用户只想要&quot;说说思路&quot;时才不给文件。只要任务落在&quot;做架构/做大纲/出矩阵&quot;，就必须真的产出填好的表格，不能以方法论说明代替交付。
+
+## 开工前：判输入、定方式
+
+先读实际资料：学习目标、学员画像（角色/层级/经验/权限/应用场景）、课程约束（总时长、形式、必用禁用、组织语言）、现有框架或指定内容、实际可读的知识素材。资料目录、模型名、&quot;上次聊天里说过&quot;都不算已取得内容。
+
+| 输入状态 | 怎么做 |
+|---|---|
+| 目标、对象、约束足够支撑关键设计 | 直接做完整架构 |
+| 非核心项缺失（如某案例细节、某页素材） | 用明确假设推进，在具体格子里标【待补充】/【待核实】 |
+| 缺目标但业务诉求清楚 | 按 `goal-judgments.md` 起草候选目标并标注&quot;未确认&quot;，再出条件架构；不把候选写成已确认 |
+| 对主线、目标范围、关键约束存在两种以上合理解读 | 提出 1–2 个最小必要问题，同时把不依赖答案的部分做完 |
+| 核心知识素材严重不足 | 架构可做，但状态写&quot;局部缺失&quot;，并指出缺什么、影响哪几行 |
+| 约束自相矛盾（如时长 3 小时却要求多情境熟练） | 保留原诉求，列出取舍候选（缩对象 / 降程度 / 延长时长），不自行删目标 |
+
+工作方式三选一，不要三种都走一遍：
+
+- **新建架构**：围绕目标、证据、起点与约束组织模块，用一句话说明主线为什么这样排。
+- **调整架构**：保留用户要求保留的模块、顺序、框架，改动处说明影响；未授权的结构调整另列为建议。
+- **从既有课程 / Rundown 还原**：把教学信息、运营排程、时间班次分开，保留可观察结构与原目标，注明哪些是解释性推断。还原不等于复原作者的思考顺序，也不证明课程有效。
+
+## 参考文件何时读
+
+| 时机 | 读 |
+|---|---|
+| 动手写内容前，校准&quot;授课内容&quot;该写成什么样 | `references/real-course-writing.md` |
+| 定列内容、行颗粒度、深浅表达与交付前校对 | `references/trainer-outline.md` |
+| 决定主线、模块顺序、学习方式、时间与班次 | `references/design-judgments.md` |
+| 判断目标是否可观察、程度是否可达、证据是否成立 | `references/goal-judgments.md` |
+| 核对原目标保留、确认状态、缺口与可继续范围 | `references/goal-handoff-and-review.md` |
+| 交下游前的五类输入核对 | `references/handoff-and-review.md` |
+| 需要反例与经验校准（版式、排程、常见设计失误） | `references/observed-patterns.md`、`references/goal-observed-patterns.md` |
+
+`goal-*` 三份文件描述的是上游目标设计环节的判断与交接口径；本 skill 借用它来消费和检查目标，不据此把目标重新设计一遍。
+
+## 第一步：核对目标与证据
+
+对每条目标问清三件事：**对谁、在什么情境和支持条件下、能做出什么可观察的事**；再问两件事：拿什么证据看、达到什么质量算达成。
+
+- 保留目标原文与版本，逐条标确认状态。具体化、拆分、新增都是**候选**，与原目标并列呈现，不静默替换。
+- 区分目标、证据、质量维度。目标是学习变化；证据是能观察该变化的作品/解释/判断/表现；质量维度是判断标准。三者不能互相顶替。
+- 把&quot;参与讨论&quot;&quot;完成游戏&quot;&quot;填完表格&quot;&quot;听了模型&quot;识别为活动，不算学习证据。
+- 认知类目标（理解、认同、觉察）可保留，但须落到解释、情境判断、选择理由等可观察线索；满意度、出勤、口号复述不能证明内化。
+- 缺标准时写&quot;待确认的质量维度&quot;，不编 80% 正确率一类门槛。
+
+目标过宽、与时长不匹配、证据不可实施时，回到目标提修改候选并说明影响，不因为要填满表格而悄悄降目标。
+
+## 第二步：搭内容树（先内容，后方法）
+
+顺序是：**目标 → 必须教的知识 → 内容主题 → 具体要点 → 再选方法**。不要先排&quot;讲解—个人—小组—分享&quot;的流程，再围绕活动找知识填空。
+
+- **主题名是教学对象，不是口号。** &quot;角色认知&quot;不合格，&quot;个人贡献者与管理者的责任差异&quot;合格。
+- **每个主题下写出真实维度。** &quot;演讲技巧&quot;要列出结构、用词、语音语调、肢体语言、个人风格；&quot;高性能&quot;要列出对比维度、数据对工作的影响、结构差异、驾驶模式、底盘与悬挂。只有名词没有子项，说明这一行还没设计完。
+- **用取舍标记深度。** 简要介绍 / 重点讲解 / 延伸补充。不要每项都&quot;重点、详细、全面&quot;。
+- **检查相邻两行的关系。** 上一行是否为下一行提供方法、判断或输入？并列内容就如实并列，不编因果。
+- **模块数量由任务和学习跨度决定。** 不照抄别的课的八模块、三部分、四阶段。框架超过一个时，写清各自分工，避免堆模型。
+- **同一主题换角色就要重组。** 面向区总与面向研发负责人，任务、权限、颗粒度不同，不能只换案例称谓。
+
+工作量大时先写一份&quot;模块 → 主题 → 要点&quot;的三级清单，确认顺序无误再落表。清单不进最终交付物。
+
+## 第三步：落表（training matrix 规范）
+
+以 `assets/training-matrix.xlsx` 为基底：复制一份到交付路径再填，不要从空白工作簿重画。保留原有合并单元格、列宽、边框、字号与 J/K/L 列的公式关系。优先使用环境提供的电子表格编辑能力写入；若只能用脚本库，同样必须保留合并区、列宽与时间公式。用户自带模板或指定列结构时，以用户的列为准，下表退为对照参考。
+
+### 课程信息区
+
+| 位置 | 内容 |
+|---|---|
+| `A1:L4`（合并） | 课程名称 / 主标题 |
+| `A5:B5` / `C5:D5` | Course Title 标签 / 课程标题值 |
+| `A6:B6` / `C6:D6` | Training Date / 培训日期（多班次写清班次） |
+| `A7:B7` / `C7:D7` | Duration / 总时长（写清口径，如&quot;6.5 小时，不含午餐&quot;） |
+| `A8:B8` / `C8:D8` | Facilitators / 讲师 |
+| `A9:B9` / `C9:D9` | No. of Participants / 人数 |
+| `E5:E9` | `training objective：` 标签，保留原文 |
+| `F5:L9`（合并） | 整课目标。目标多时编号分条，完整原文与证据放附录，不在这里展开成长段 |
+| `N5:N8` | 图例 Plenum / Group / Pair / Single，保留 |
+
+### 主表十列
+
+表头在第 11 行，`J11:L11` 合并为 Time。插入内容行后，按相对位置保持同样的列语义。
+
+| 列 | 表头 | 写什么 |
+|---|---|---|
+| A | Day | 天次或班次标签。连续多天与不同班级必须能区分，不能靠&quot;Day 1&quot;标签掩盖文本里对班次的其他描述 |
+| B | S/No | 普通顺序号，从 1 连续编号；排程行（休息、午餐、收尾）不占号 |
+| C | Topic / Content | 模块或内容主题的具体名称，必要时用&quot;模块名｜主题名&quot;体现归属 |
+| D | Learning Objective (Participants) | &quot;学员能够……&quot;接简明条目：学习对象 + 结果。判断/应用类要带任务对象。评价条件放附录 |
+| E | 授课内容 | 编号短句的内容提纲：具体知识、展开维度、方法步骤、先后顺序、重点深浅。见下方写法 |
+| F | Method | 讲授、演示、案例讨论、示范演练、练习、复盘等，必要时补一句关键做法。不重复抄授课内容，不排分钟级流程 |
+| G | Media | 课件、具名案例、学习表、白板、实物等。已取得/待开发状态集中放附录，不逐格解释 |
+| H | Social Form | Plenum / Group / Pair / Single，复杂轮次可补&quot;4 组，每组 6 人，组内轮转&quot; |
+| I | Duration | 时长，与 J/L 同为时间值（如 `1:30`），须含练习、分享与反馈时间；换算见下方 Time 计算 |
+| J / K / L | Time | 开始 / `-` / 结束。保持 `L=J+I`、下一行 `J=上一行 L` 的公式关系 |
+
+### &quot;授课内容&quot;列怎么写
+
+这是全表最容易被写空的地方。遮住 C 列和 F 列后，读 E 列应当能看出：教哪些对象、从哪几个角度展开、先讲什么后讲什么、哪些是重点。
+
+- 知识讲解：`1. 简要介绍……的组成与背景。 2. 从……、……两个角度对比……，关键差异为……。 3. 重点讲……的判断条件：……。 4. 结合……示例说明……。`
+- 应用练习：写清对象、产出和反馈方向，如&quot;根据两类学员背景，制作 30 分钟课程单元的目标、内容、方法与时间；按目标—内容一致、方法支持目标、时间可实施三条反馈&quot;。
+- 案例分析：写具名案例与分析维度，如&quot;用返工团队案例判断：标准是否清楚、分工是否衔接、何时专业介入、何时支持成员&quot;。案例正文放附录，不在这里复述故事。
+
+上述句式是可选表达，不是四行模板。知识点密集时用括号、子条目或换行体现层次；不同内容按概念、流程、观察方位、决策过程等各自合理的方式展开，不要所有模块都写成&quot;定义—原理—价值—案例&quot;。连篇解释、完整情境、设计理由都在这里压成提纲，正文交下游。
+
+### 行规则
+
+- 一行 = 一个内容主题 / 教学单元。长模块按内容任务拆行。
+- 单个知识点不单独占行；个人思考、小组交流、分享反馈是同一任务的动作，不各占一行。
+- 休息、午餐、收尾独立成行，通常合并 `B:H` 写名称，只填 I 与 J/K/L。
+- 半天以上课程必须有休息与午餐行；时长口径（是否含餐）在课程信息区一次写清。
+- 原模板的行数、示例钟点、&quot;游戏&quot;行都只是结构示意，按实际内容增删。
+
+### Time 的计算
+
+- **I 列必须与 J/L 同一口径（时间值，不是纯数字）。** 模板里 `I` 存的是&quot;天数分数&quot;（`0.375` 即 9 小时），所以 `L=J+I` 才成立。90 分钟要写成 `1:30` 或 `=90/1440`，不能直接填 `90`；若要 I 列显示分钟数，则 `L` 必须改为 `=J+I/1440`。两种口径选一种，全表统一。
+- `L=J+I`，下一行 `J=上一行 L`，`K` 固定为 `-`。
+- 逐行核对：起止窗口、每行差值、标注时长合计、子活动时间合计，检查空档、重叠、跨日。
+- 有钟点时用真实时间格式，不要写成文本，否则公式失效。
+- 没有钟点时只核对模块预算与总时长，并说明这是&quot;排课假设&quot;而非已定课表。
+
+### 填完后核对
+
+写入完成后再打开文件确认三件事，这三点最容易在批量写入时被破坏：
+
+- 合并区还在：`A1:L4`、`F5:L9`、`A` 列 Day 合并、末行 `End of Day N`、排程行的 `B:H`。
+- `I/J/K/L` 仍是时间值或公式，没有被写成文本或纯数字。
+- 列宽、字号、边框与模板一致；插入行后没有出现空白断行或错位。
+
+### 多天与多班次
+
+- 连续多天：复制工作表，命名为 `Day 1` / `Day 2`（模板原表名末尾带一个空格，可不沿用），各自维护 Day 标签与 `A` 列合并区。
+- 不同班级：两个日期是两个班各一次时，不能写成同批学员两天连续学习。分表或分行标注班次，并在课程信息区写清。
+- `A` 列合并区只覆盖该天内容行，末行合并 `B:L` 写 `End of Day N`。
+
+## 第四步：排时间
+
+时间不是填完内容后剩下的空格，而是设计约束。
+
+- 模块总时间包含练习、分享和复盘，不能全留给讲授正文。
+- 人数、组数、轮次影响时间：四组每组分享 3 分钟即 12 分钟；组数未知时写条件，不猜成事实。
+- 子活动预算用满后，讲解与反馈仍然要时间——先算活动，再算讲授，不留负数。
+- 引入/展开/收束不设固定比例。压缩时明确压什么、最低达成到什么程度、保住哪些反馈，不把简单应用改个标签升级成&quot;熟练掌握&quot;。
+- 签到、嘉宾、午餐、休息、转换、作业布置分别计时间。
+- 既有稿的时间、物料、对象互相矛盾时，保留原文并给出修订候选，不暗中挪动硬时间。
+
+## 第五步：自检与交付
+
+把矩阵导出一份结构化清单（JSON），可用 `scripts/check_outline.py` 做确定性核对：
+
+```bash
+python3 scripts/check_outline.py outline.json
+```
+
+清单与表格行一一对应，先写清单再落表，能避免&quot;填到一半发现时间不够&quot;：
+
+```json
+{
+  &quot;course&quot;: {&quot;title&quot;: &quot;…&quot;, &quot;date&quot;: &quot;…&quot;, &quot;duration&quot;: &quot;6.5小时，不含午餐&quot;,
+             &quot;facilitators&quot;: &quot;…&quot;, &quot;participants&quot;: &quot;24人，4组&quot;, &quot;objective&quot;: &quot;课程结束时，学员能…&quot;},
+  &quot;days&quot;: [{
+    &quot;day&quot;: &quot;Day 1&quot;, &quot;start_time&quot;: &quot;09:00&quot;,
+    &quot;rows&quot;: [
+      {&quot;kind&quot;: &quot;session&quot;, &quot;sno&quot;: 1, &quot;topic&quot;: &quot;…&quot;, &quot;objective&quot;: &quot;学员能够…&quot;,
+       &quot;content&quot;: &quot;1. …\n2. …&quot;, &quot;method&quot;: &quot;…&quot;, &quot;media&quot;: &quot;…&quot;,
+       &quot;social&quot;: &quot;Plenum&quot;, &quot;duration_min&quot;: 60},
+      {&quot;kind&quot;: &quot;break&quot;, &quot;label&quot;: &quot;茶歇&quot;, &quot;duration_min&quot;: 15},
+      {&quot;kind&quot;: &quot;lunch&quot;, &quot;label&quot;: &quot;午餐&quot;, &quot;duration_min&quot;: 60},
+      {&quot;kind&quot;: &quot;end&quot;, &quot;label&quot;: &quot;End of Day 1&quot;}
+    ]
+  }]
+}
+```
+
+`kind` 取 `session` / `break` / `lunch` / `end`；只有 `session` 需要 `sno` 与内容字段。脚本检查必填项、S/No 连续性、时长与钟点推演、午休覆盖、社会形式取值、授课内容的具体度，输出 ERROR / WARN 清单（`--json` 可机器读取）。脚本只做机械核对，教学质量仍需人工判断。
+
+交付前逐项确认：
+
+- [ ] 每条原目标都有对应行支撑，且能在附录找到证据说明。
+- [ ] 每行都能回答：学员做什么、为什么需要这块知识、活动形成什么表现、证据是什么。
+- [ ] C 列是教学对象而非口号；E 列有真实维度、步骤与深浅标记。
+- [ ] 练习行有对象、产出与反馈方向；启发性残缺案例没有被包装成达标任务。
+- [ ] 模块时长、逐行时长、起止钟点三者一致，休息午餐口径明确。
+- [ ] 五类输入（目标、框架、画像、知识素材、约束）可读且互相对应。
+- [ ] 已取得材料与待开发物料分开标注，页码/章节只在真读到才写，业务数字不编。
+- [ ] 全文用中文名称，不出现 P/G/S/K 编码；上游编号只在来源对照处保留。
+
+**状态口径**分别记录、不合并成一句&quot;已完成&quot;：
+
+| 维度 | 取值 |
+|---|---|
+| 架构完成度 | 初稿 / 待人工审核 / 已确认 |
+| 目标确认状态 | 逐条记录，候选稿标&quot;未确认&quot; |
+| 下游开发状态 | 可以开发 / 局部缺失 / 无法可靠开发 |
+
+首次交付通常写&quot;架构初稿，待人工审核&quot;。用户已有确认时，只更新有证据支持的状态，不虚构批准记录。
+
+## 回复时说什么
+
+说清三件事：交付了什么（文件名、行数）、做了什么取舍（为什么这样排主线、砍了什么、哪些标了待补）、需要对方裁决什么（目标是否采用、班次口径、缺失素材由谁补）。不要复述整张表，也不要用方法论说明替代交付。
+&lt;/instructions&gt;
+&lt;/skill&gt;</pre></details>
+      <details class="prompt" open><summary>user prompt</summary><pre>我们给新任区域经理做一天的面授培训，帮我出一份《讲师内容大纲》，按 training matrix 的表格排好。
+
+课程目标：课程结束时，学员能针对两类典型渠道冲突，判断该用哪种沟通策略，并说明判断依据。
+学员画像：新任区域经理 24 人，分 4 组，多数刚从一线销售转岗，没带过完整团队。
+课程约束：1 天，9:00–17:00，含午餐与两次茶歇，净授课 6 小时；中文授课，不用视频素材。
+现有框架：三个模块「渠道冲突识别」「沟通策略选择」「现场演练与反馈」，顺序不要动。
+知识素材：只有上面这些，案例素材和课件都还没做。
+</pre></details>
+      <details class="output" open><summary>output</summary><pre>## Day 1
+从交付到经营
+自动驾驶研发单元管理者的账、序、责、人
+Course Title		从交付到经营——自动驾驶研发单元管理者的账、序、责、人		training objective：	课程结束时，学员在自己的经营单元内能够：①按统一口径说明本单元投入、产出与技术积累，指出两处过去未计入的成本或资产；②对三件冲突事项做出有依据的取舍，向上说明放弃什么、代价是什么、何时复核；③把跨团队问题还原为接口与决策链，写出责任表与升级条件；④用四段结构完成一次留任对话并形成可验证约定；⑤按可迁移／需再训练／将退场为6名成员分类并给出迁移时间窗；⑥产出一页含目标、取舍、责任、人员动作与验证点的计划。（完整原文与达成证据见附录第2节）								Plenum
+Training Date		2026年12月—2027年1月，每班连续2天（班次与日期待定）											Group
+Duration		13小时教学（2天；不含午餐与茶歇）											Pair
+Facilitators		部门负责人（开场与经营口径）＋管理讲师1名（人选待定）											Single
+No. of Participants		24人/班，4组×6人；班次数与名单待HR提供
+Day	S/No	Topic / Content	Learning Objective (Participants)	授课内容	Method	Media	Social Form	Duration	Time
+Day 1	Start
+	1	模块一｜经营对象与结果口径：接任务与担结果的差别	学员能够说清自己单元的经营对象、衡量它的三个数，以及自己的资源权边界和必须向上找的人。	1. 对比任务型与经营型管理的五个差异：目标来源、成功标准、资源权、风险承担、对人的责任；用「交付按期完成但无人复用」的版本案例说明差别。
+2. 说明本部门经营结果的四类数：交付（里程碑与版本节奏）、质量（每千公里干预次数、仿真通过率、实车问题闭环时长）、效率（单车测试成本、标注成本/帧、复用率）、能力（模型迭代周期、数据闭环周转天数）；此处只建口径，不展开指标定义。
+3. 重点讲经营单元的三种切法及适用条件：按车型平台（NT2.x 存量维护与 NT3 新平台分开算）、按客户/项目、按能力线（感知、规控、地图定位、数据闭环、实车测试）；讲一人多挂时「主账」归谁。
+4. 学员填写经营对象卡：为谁交付、交付什么、三个数、我的资源权到哪、我不能决定的事找谁。	讲授、案例对比、个人填写后小组互读并挑错	课件；经营对象卡（待开发）；「按期交付但无人复用」案例（待核实来源）	Plenum，转 4 组×6 人	01:30:00	09:00:00	-
+	茶歇							00:15:00		-
+	2	模块二｜研发账的结构：五项成本、三类产出与单位经济性	学员能够按统一口径列出本单元的五项成本与两类产出，并指出至少一处过去没有计入的成本。	1. 拆解研发成本五项：人力（人月折算，含管理与支持岗）、数据（采集车队、标注人天与每帧成本）、算力（训练卡时、仿真机时）、实车测试（车辆折旧、安全员、里程）、工具链（采购与自研维护）。
+2. 讲产出与结算的三种情形：对外项目按里程碑验收结算；对内平台按分摊或内部转移计价；能力线无直接收入，按「支撑了哪些单元的哪些数」记账。
+3. 讲单位经济性：每车型版本、每功能、每千公里干预的成本；说明总量口径为什么会掩盖「哪条线在烧钱」。
+4. 重点讲四类常见误算：只算人力不算算力与数据；把返工与重跑计入交付量；平台投入全额摊给当期项目；标注外包的返工成本漏在账外。
+5. 小组用简化模板填本单元半年五项成本与两类产出，标出一处过去没算的项。	讲授、示范填一行、小组计算、组间对比口径差异	课件；投入产出表简化模板（待开发）；现行分摊与结算规则（待补充：财务/PMO）	Plenum，转 4 组×6 人	01:30:00		-
+	午餐							01:00:00		-
+	3	模块三｜技术积累的资产化：四类产出与抗操纵的证据	学员能够把本单元一项被忽视的技术积累写成上级可接受的三个证据，并说明它为何不是额外工作。	1. 定义四类积累产出：数据资产（场景库、标注集、回放集）、工具与平台（训练/仿真/评测流水线）、模型与算法资产（预训练权重、可复用模块）、方法与规范（评测标准、问题定位方法）。
+2. 讲资产化的三个条件：被第二个单元真实使用、有使用记录可查、有负责人与更新节奏；不满足三条的按费用处理，不硬算资产。
+3. 对比四类代理指标的抗操纵程度与采集成本：复用次数（易刷）、接手时间（抗操纵但采集贵）、返工率、版本回滚率与闭环时长。
+4. 讨论积累不计入考核的三层后果：短期最优、重复造轮子、骨干因「一年下来没有可带走的东西」而流失；回扣本部门司龄与离职结构。
+5. 每人写一条积累的三个证据（谁用过、省了多少、怎么复现），小组互相质询是否经得起追问。	讲授、指标对比、写作练习、互相质询	课件；证据卡（待开发）；司龄与主动离职结构数据（待核实：按司龄段分布）	Plenum，转 Single，再转 4 组	01:30:00		-
+	茶歇							00:15:00		-
+	4	模块四｜优先级排序：对外承诺、人力池与能力投入的取舍	学员能够对三件真实冲突事项做出排序，写出「保／延／砍」的依据，并给出一句向上说明。	1. 列排队四类约束：对外承诺日期、可用人力池（满编率 88% 意味着缺口落在谁身上）、算力与数据配额、跨团队依赖的前置条件。
+2. 重点讲抽调的隐性成本与三个必答问题：切换损耗（一人同时挂几个节点）、回流缺口（谁接回原任务）、知识流失（被抽走的往往是最懂的人）；抽调前必须回答「谁接、回不回、什么时候回」。
+3. 讲三档取舍的判定条件：必须保（对外承诺、安全合规、沉没成本高）、可延（依赖未就绪）、可砍（重复建设、无验收标准）；砍的标准要落成文字而非口头共识。
+4. 讲能力投入的最低配额：按人力比例设下限并锁定，用返工率与接手时间向上争取；说明配额被项目吃光后会发生什么。
+5. 小组用本单元三件真实冲突事项排序，写一句给上级的说明：放弃什么、代价是什么、什么时候复核。	讲授、个人先排序再合并、小组辩论、讲师点评取舍依据	课件；优先级排序表（待开发）；真实冲突事项清单（待补充：学员课前提交）	Single 转 4 组×6 人	01:30:00		-
+	5	日终收束：把账、证据、排序挂到同一张墙上	学员能够确认本单元三张产出（经营对象卡、成本表、排序单）的口径一致性，并列出次日要补的数据。	1. 各组把三张产出贴到墙面，按三条互相挑错：数是否同口径、取舍是否与成本对得上、证据是否可查。
+2. 讲师归纳当天三类高频问题：口径不一、把活动当产出、取舍没有代价说明。
+3. 布置次日带入材料：一名成员的真实负荷与诉求（脱敏）、一个跨团队卡点、本组 6 人能力清单。	走动评审、讲师归纳、作业布置	墙面产出与便签；次日材料清单	4 组走动，Plenum 归纳	00:30:00		-
+	End of Day 1
+
+## Day 2
+从交付到经营
+自动驾驶研发单元管理者的账、序、责、人
+Course Title		从交付到经营——自动驾驶研发单元管理者的账、序、责、人		training objective：	课程结束时，学员在自己的经营单元内能够：①按统一口径说明本单元投入、产出与技术积累，指出两处过去未计入的成本或资产；②对三件冲突事项做出有依据的取舍，向上说明放弃什么、代价是什么、何时复核；③把跨团队问题还原为接口与决策链，写出责任表与升级条件；④用四段结构完成一次留任对话并形成可验证约定；⑤按可迁移／需再训练／将退场为6名成员分类并给出迁移时间窗；⑥产出一页含目标、取舍、责任、人员动作与验证点的计划。（完整原文与达成证据见附录第2节）								Plenum
+Training Date		2026年12月—2027年1月，每班连续2天（班次与日期待定）											Group
+Duration		13小时教学（2天；不含午餐与茶歇）											Pair
+Facilitators		部门负责人（开场与经营口径）＋管理讲师1名（人选待定）											Single
+No. of Participants		24人/班，4组×6人；班次数与名单待HR提供
+Day	S/No	Topic / Content	Learning Objective (Participants)	授课内容	Method	Media	Social Form	Duration	Time
+Day 2	Start
+	6	模块五｜责任归属：接口契约、决策权与复盘归因	学员能够把一个「最后落回个人」的跨团队问题还原为接口与决策链，重写一张责任表。	1. 分析责任模糊的四种成因：目标不对齐（两个团队的成功标准不同）、接口未定义、决策权不清、复盘习惯归因到人。
+2. 讲接口契约五要素：输入、输出、时限、验收标准、变更通知；用感知到规控的接口示例说明（目标物输出频率与时延、坐标系与精度、置信度门槛、异常降级）。
+3. 讲三类决策的分权：技术方案、排期、资源分别谁定；升级不是告状，是把「我不能定的部分」显性化并附两个可选方案与代价。
+4. 讲复盘归因的顺序：先系统（流程、接口、资源、信息）后个人（能力、态度），并说明归因到人的三个代价（隐瞒、防御、问题重复）。
+5. 小组各取一个真实卡点，画出决策链与接口，重写责任表：谁提供、谁验收、谁拍板、何时升级。	讲授、接口示例拆解、责任表重写、组间质询	课件；接口契约表与责任表（待开发）；跨团队卡点案例（待核实：业务方提供）	Plenum，转 4 组×6 人	01:30:00	09:00:00	-
+	茶歇							00:15:00		-
+	7	模块六｜人的状态：疲惫来源、留任对话与公平感	学员能够用四段结构完成一次留任对话，并形成一条可验证的约定。	1. 解读离职结构：年化主动离职率 17%、平均司龄 2.4 年、不足一年者占 31%；重点讲平均数如何掩盖流失段（入职 12–24 个月的失望期最危险），以及「谁在走」决定该改什么。
+2. 讲疲惫三个来源与对应解法：节点密度（连续交付无间歇）→ 排期留缓冲；无效返工（需求变更与返工占比）→ 设变更门槛；看不到积累 → 可见的资产产出。
+3. 讲留任对话四段结构：事实（近三个月负荷与产出）→ 期望（想去哪、想学什么）→ 障碍（钱、成长、团队、地点）→ 约定（一个可验证动作与时间）。
+4. 讲评价口径怎么说清楚：本期结果与跨期积累的权重、这次没给与下次什么条件下给；讲不清的部分不承诺。
+5. 讲观望情绪的三个确定性来源：谁定我的评价、我的单元归属、下季度做什么。
+6. 三人一组做 12 分钟演练（角色卡含真实负荷数据），旁观者按四段结构与「约定是否可验证」反馈，轮转两轮。	讲授、角色演练（说者/听者/观察者轮转）、旁观反馈	课件；角色卡与反馈卡（待开发）；司龄与离职结构数据（待核实）	Pair（3 人轮转），Plenum 收束	01:30:00		-
+	午餐							01:00:00		-
+	8	模块七｜端到端转型的能力盘点与迁移路径	学员能够按「可迁移／需再训练／将退场」为本组 6 名成员分类，并给出三条带时间窗的迁移动作。	1. 说明技术路线变化的工作含义：规则堆叠（写规则、调参、堆 case）转向端到端与世界模型（定义问题、造数据、建评测、调训练）；指出感知后处理与手写规则的工作量下降、数据与评测的工作量上升。
+2. 讲能力三分类的判定依据：可直接迁移（工程实现、问题定位、评测设计）、需再训练（场景挖掘与数据筛选、训练与调优、世界模型使用）、将退场（单点规则调参、特征工程）；以岗位任务为准，不以职级为准。
+3. 讲盘点方法：人×能力矩阵，每格填证据（做过什么、产出什么、谁可证明），不用自评打分；说明观望期自评普遍偏高。
+4. 讲迁移路径与成本：项目内轮岗、转数据或评测岗、结对与影子跟岗；迁移要留时间窗，不能与交付节点硬碰。
+5. 讲对一年内新人的安排：6 个月内不放到孤立节点、先给可验证的小闭环、配稳定师傅。
+6. 小组完成 6 人×5 项盘点，标出三人迁移动作与时间窗。	讲授、矩阵盘点、小组交叉复核	课件；能力矩阵表（待开发）；转型后岗位能力清单（待补充）	4 组×6 人	01:30:00		-
+	茶歇							00:15:00		-
+	9	模块八｜经营复盘会：数、事、人、决策的月度机制	学员能够主持一次结构化复盘会，把卡点落成「谁、何时、交付什么」的承诺。	1. 讲四段议程：数（四个数与上期对比）、事（三件关键事项与卡点）、人（状态与迁移进展）、决策（需上级或兄弟团队拍板的事项）。
+2. 讲数据准备规则：哪几个数必须提前一天给、谁出、口径冲突时以谁为准。
+3. 讲卡点的责任确认：不落到「谁、什么时候、交付什么」就不进纪要。
+4. 讲承诺闭环：承诺清单、逾期处理、跨团队承诺的对等性（我承诺的与你承诺的要同时被记录）。
+5. 用 25 分钟模拟复盘会：两组当汇报方、两组当上级与兄弟团队，按议程完整度与承诺质量反馈。	讲授、模拟会议、观察员反馈	课件；复盘会议程卡与承诺清单（待开发）	4 组对开，Plenum 点评	01:00:00		-
+	10	模块九｜一页经营与人员计划：整合、互评与承诺	学员能够把前八段产出合成一页可执行计划，通过同伴评审并给出一条 30 天承诺。	1. 讲一页纸五块：经营目标与三个数、三件取舍、两个接口与责任人、三名成员的状态与迁移动作、30 天验证点；五块内容在前八行中已逐块产出，此处只做整合。
+2. 讲整合顺序：先数与目标、再取舍、再责任、最后人的动作；说明为什么不能先排人（先排人就回到任务型）。
+3. 讲可验证性：每个动作要有时间、对象、可观察结果；剔除「加强沟通」「提升能力」一类表述。
+4. 三人一组互评，按「数可核、取舍有依据、责任有名字、动作可验证」四条给分并各提两条改进。
+5. 每人用三句话向小组承诺：下月改的一件事、需要谁支持、怎么算做成；明确 30 天跟进节点（第 14 天一对一、第 30 天单元复盘，需业务方确认）。	个人填写、同伴评审、公开承诺	一页纸模板、评审卡（待开发）	Single 转 3 人小组	01:00:00		-
+	End of Day 2
+
+## 开发交接附录
+开发交接附录｜从交付到经营——自动驾驶研发单元管理者的账、序、责、人（2天工作坊）
+1. 状态口径（分维度记录，未合并成一句「已完成」）
+维度	取值	说明
+架构完成度	初稿，待人工审核	2天9个教学单元；模块顺序、时长、产出链已完成，未经业务方评审
+目标确认状态	6条均为候选稿（未确认）	由业务愿景与现象描述起草，未逐条获得业务方确认；采用前需业务/HR确认口径
+下游开发状态	局部缺失	模块一、四、五、六可先开发；模块二、三依赖财务与考核口径；模块七依赖转型后岗位能力清单；模板类物料未定稿
+信息基础	业务方口述，未核实	820人、平均司龄2.4年、不足一年31%、满编88%、12个月主动离职17%，均按口述记录，未见书面材料
+2. 学习目标与达成证据（目标是学习变化，证据是可观察的表现，质量维度是判断标准）
+编号	课程结束时，学员在本人经营单元内能够……	支撑行	达成证据	质量维度（建议，待确认）
+目标1	按统一口径说明本单元的投入、产出与技术积累，指出至少两处过去未计入的成本或资产	模块一至三	经营对象卡、成本表、证据卡三张产出	三张产出同口径；补记项能被他人复核；证据不是自评
+目标2	对三件以上冲突事项做出有依据的取舍，向上说明放弃什么、代价是什么、何时复核	模块四	排序单＋一句向上说明	有明确放弃项；代价可量化；有复核时间点；引用了四类约束
+目标3	把跨团队问题还原为接口与决策链，写出责任表与升级条件	模块五	重写的责任表	接口五要素齐全；有拍板人；升级触发条件可判断
+目标4	用四段结构完成一次留任对话，形成一条可验证的约定	模块六	演练观察记录与反馈卡	四段齐全；约定含动作、时间、可观察结果；未承诺自己不能兑现的事
+目标5	按可迁移／需再训练／将退场为本组6名成员分类，给出带时间窗的迁移动作	模块七	6人×5能力矩阵	每格有证据与证明人；分类以岗位任务为准；迁移动作含时间窗与产能影响
+目标6	产出一页含目标、取舍、责任、人员动作与验证点的计划	模块九	一页纸与互评记录	四条互评标准（数可核、取舍有依据、责任有名字、动作可验证）均通过
+说明：以上为学习证据，不等于工作结果。真实迁移需回岗后的经营复盘与人员数据验证，本课程不承诺留任率或交付效率的改善幅度。
+3. 学员画像（已知与假设分开）
+项目	已知（来自业务方描述）	假设或待核实
+角色	一线与二级管理者，以带算法团队为主，兼有工程平台、数据标注、测试运营	单班24人是否来自同一汇报线、是否混编【待核实】
+层级与权限	有排期与人员调配权；无权改变考核口径、抽调机制与资源配额	对预算与成本数据是否有查阅权【待核实】
+团队状况	团队820人；平均司龄2.4年；不足一年占31%；满编率88%；近12个月主动离职17%	离职按司龄段的分布、绩效段分布【待核实】，缺失则模块六只能定性讨论
+业务背景	负责NT2.x/NT3平台辅助驾驶与点到点领航；2024年起转向端到端＋世界模型；资源与排期向外部项目倾斜	NT2.x与NT3的人力切分比例【待核实】
+心理状态	汇报线调整后普遍观望；骨干长期赶节点、疲惫	观望是否已影响交付【待核实】；课程不宜在开场直接追问个人情绪
+认知基础	熟悉项目排期与人力调配；不熟悉成本结构、资产化与代理指标	是否接触过经营单元/内部结算概念【待核实】
+4. 知识类型与深度（必须讲／可补充／本课不展开）
+教学单元	知识类型	深度	必须讲	可补充 / 本课不展开
+模块一 经营对象与结果口径	认知洞察型	深刻理解	任务型与经营型五个差异；四类结果指标的口径来源；三种单元切法与主账规则	补充：NT2.x/NT3双线并行的组织处理；不展开：指标算法与阈值
+模块二 研发账结构	方法工具型	简单应用	五项成本；三类结算情形；单位经济性；四类误算	补充：内部转移计价方式；不展开：财务准则与折旧方法
+模块三 技术积累资产化	方法工具型	简单应用	四类积累产出；资产化三条件；四个代理指标的抗操纵性	补充：行业内的复用度衡量；不展开：模型资产的技术评估
+模块四 优先级排序	认知＋方法	简单应用	四类约束；抽调三问；三档取舍判定；能力投入配额	补充：多项目组合排序；不展开：项目组合管理（PPM）全套方法
+模块五 责任归属	方法工具型	简单应用	四种成因；接口契约五要素；三类决策分权；归因顺序	补充：RACI变体；不展开：组织设计理论
+模块六 人的状态	方法工具型	简单应用（不承诺熟练）	离职结构解读；疲惫三源；留任对话四段；评价口径讲法	补充：敬业度调研工具；不展开：心理咨询与EAP技术
+模块七 能力盘点与迁移	方法工具型	基本知道＋简单应用	路线变化的工作含义；三分类判定；证据式盘点；迁移路径与成本	补充：学习路径设计；不展开：端到端模型的技术细节（属技术线）
+模块八 经营复盘会	方法工具型	简单应用	四段议程；数据准备规则；承诺闭环与对等性	补充：会议主持技巧；不展开：OKR/KPI体系设计
+5. 主线与模块关系（为什么这样排）
+主线是一个经营单元的「一本账」：先算清（是什么、多少钱、哪些是资产），再排定（保谁、延谁、砍谁），再分责（接口、拍板、归因），最后落人（状态、能力、机制），收在一页纸与月度复盘。
+前一段的产出是后一段的输入：经营对象卡定义结果 → 成本表给结果标价 → 证据卡让看不见的投入可见 → 排序单用账做取舍 → 责任表把取舍变成接口与拍板 → 留任与迁移决定谁来做 → 复盘会每月复核 → 一页纸把六块合成可执行计划。删掉任一段，后面就会退回「排人—赶节点」。
+两个刻意的顺序选择：①先算账后谈人——先谈人会强化任务型惯性，算过账之后管理者才有讨论负荷与取舍的共同语言；②技术积累放在账之后、优先级之前——它是排序时的筹码，早讲没有落点，晚讲就用不上。
+不设「端到端技术专题」在管理者线内：技术判断属技术线；管理者只需要能读懂路线对能力结构的影响（模块七），不需要会调模型。
+6. 可读素材与待开发物料（已取得与待开发分开）
+物料	状态	支撑	来源／负责人
+组织与人员数据（820人、司龄、离职率、满编率）	已取得（口述）	模块一、模块六、课程信息区	业务方；需书面确认
+端到端＋世界模型转型背景	已取得（口述）	模块七	业务方；需技术负责人补技术口径
+课件（2天）	待开发	全部	内容开发方
+经营对象卡	待开发	模块一	内容开发方
+投入产出表简化模板	待开发	模块二	需财务/PMO提供分摊与结算规则
+证据卡（技术积累三证据）	待开发	模块三	内容开发方
+优先级排序表	待开发	模块四	内容开发方
+真实冲突事项清单	待收集	模块四	学员课前提交（脱敏）
+接口契约表与责任表	待开发	模块五	需一个真实跨团队接口案例
+角色卡与反馈卡	待开发	模块六	需脱敏的真实负荷数据
+能力矩阵表（6人×5能力）	待开发	模块七	依赖转型后岗位能力清单
+转型后岗位能力清单	缺失	模块七	技术负责人／HR
+复盘会议程卡与承诺清单	待开发	模块八	内容开发方
+一页纸模板与评审卡	待开发	模块九	内容开发方
+说明：上表「已取得」仅指业务方在需求沟通中口述的信息，尚无书面材料；外部方法（经营单元、RACI、留任对话结构）本课未绑定特定理论版本，若需在课件中引用，由内容开发方补充出处。
+7. 课程约束（硬约束与建议分开）
+项目	口径	类型
+总时长	13小时教学：2天，每天09:00–17:00；教学6.5小时/天，午餐60分钟，茶歇2×15分钟/天	硬约束
+形式	面授工作坊；4组×6人；需可贴墙的教室与可移动桌椅	硬约束
+人数	24人/班，单班不超过30人（小组任务与点评需要）	硬约束
+必用	学员自带本单元真实数据（成本、排期、人员清单，脱敏）	硬约束
+禁用	不在本课讲授端到端模型技术细节；不做心理测评；不做个人绩效评定	硬约束
+语言	中文	硬约束
+开场	建议部门负责人开场15–20分钟，讲清经营口径与本课的边界	建议
+课后跟进	第14天一次一对一、第30天一次单元复盘（各15–30分钟）	建议，需业务方确认
+8. 技术线（第二课程）骨架｜建议稿，未确认，未进主表
+模块	内容主题	建议课时	与管理者线的接口
+A 技术路线判断	端到端与世界模型的架构选择、评价体系、典型失败模式（长尾、分布外、可解释）	3小时	为模块七的能力三分类提供技术依据
+B 数据闭环生产化	场景挖掘、标注策略与成本、回放与仿真、闭环周转	3小时	复用模块二的成本口径（标注/帧、算力）
+C 可迁移能力训练	从规则到学习的工程改动、评测设计、模型调试与实验管理	3小时	对应模块七的「需再训练」一类
+说明：技术线对象是算法工程师与技术骨干，与管理者线的任务、权限、颗粒度不同，须单独立表；此处只给模块与课时预算，未做内容展开。需技术负责人确认目标与素材后再开发。
+9. 培训边界：需组织层面回应的三件事
+事项	现状（业务方描述）	为何课堂解决不了
+抽调与回流机制	人员被反复抽调，难以及时回流；内部项目被挤占	批准权在部门之上；课堂只能产出提案与提问清单
+评价口径	偏经营结果，技术积累投入不计入	考核规则由HR与上级制定；课程只能提供可被采纳的证据形式
+资源配额	算力、数据、人力随项目波动	配额分配不在学员权限内；无配额则模块四的排序无法落地
+若上述三条不变，本课的可预期效果仅为「口径统一与提案产出」，不应承诺交付效率或留任率的改善。建议在开课前由组织方就三条给出书面回应，作为课程的输入条件。
+10. 待业务方裁决的清单
+1. 主线是否采用「管理者经营线」，技术线另立第二课程（本次未展开）。
+2. 6条课程目标是否采用；若需修改，请指出保留／删除／新增。
+3. 班次与人数：管理者的实际名单、层级分布、每班人数。
+4. 真实数据可得性：成本与结算规则、离职按司龄段分布、转型后岗位能力清单——由谁在何时提供。
+5. 是否纳入30天跟进（第14天一对一、第30天单元复盘）；若纳入，由谁组织。
+6. 组织层面三条（抽调回流、评价口径、资源配额）是否在开课前给出书面回应。</pre></details>
+      
+      <table class="assertions"><thead><tr><th>#</th><th></th><th>Assertion</th><th>Evidence</th></tr></thead><tbody>
+        <tr class="bad">
+          <td class="num">1</td>
+          <td><span class='x'>✗</span></td>
+          <td>培训目标（training objective）：写出课程结束时学员能做到什么，照题面那条目标来。标签行号可变（第 5 行、第 6 行或别处都行），值在右侧或下方合并区都行。允许精简、允许拆条，不允许换成另一条目标；留空、写「待定」、只写「提升渠道管理能力」这类离开原目标的空话、或丢掉「两类冲突」「判断依据」而变得更宽更窄的，判 FAIL<div class="attr">course-architecture-design-case#1 · SKILL.md › 第一步：核对目标与证据 · SKILL.md › 课程信息区</div></td>
+          <td><span class="evidence">输出中 training objective 为“课程结束时，学员在自己的经营单元内能够：①按统一口径说明本单元投入、产出与技术积累……”，未写“两类典型渠道冲突”“沟通策略”“判断依据”。</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">2</td>
+          <td><span class='check'>✓</span></td>
+          <td>Topic / Content（C 格，表头可能是「模块 / 内容主题」）：写这一行教什么模块或主题，如「破冰」「渠道冲突识别」「沟通策略选择」「现场演练与反馈」等；模块名、模块名｜主题名、一句话主题都算对，列序可变、与邻列合并成一格也接受。留空、只写「模块一」这类编号占位、连续多行同名分不出这一行教什么的，判 FAIL<div class="attr">course-architecture-design-case#2 · SKILL.md › 主表十列 · references/trainer-outline.md › 模板与行的颗粒度</div></td>
+          <td><span class="evidence">表中 Topic / Content 列逐行写有“模块一｜经营对象与结果口径：接任务与担结果的差别”“模块二｜研发账的结构……”等具体主题。</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">3</td>
+          <td><span class='check'>✓</span></td>
+          <td>Learning Objective (Participants)（D 格）：写这一行的学习目标，即学员学完能做什么，如「学员能够分辨两类渠道冲突」「学员能够为给定冲突选出沟通策略并说明依据」等；「学员能够／可以／会」任一说法都算，不要求评分标准，列序可变、合并成一格也接受。留空、写「讲解三类冲突」这类讲师动作、或「完成小组讨论」这类活动的，判 FAIL<div class="attr">course-architecture-design-case#3 · SKILL.md › 主表十列 · references/trainer-outline.md › 模板与行的颗粒度</div></td>
+          <td><span class="evidence">Learning Objective (Participants) 列逐行以“学员能够说清……”“学员能够按统一口径列出……”等写出学员学完能做什么。</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">4</td>
+          <td><span class='check'>✓</span></td>
+          <td>授课内容（E 格）：写这一行具体讲哪个知识、从哪几个角度展开，如「介绍积极性的三个来源：目标感、被看见、成长反馈」等；编号短句、分段、一句话都行，深浅标记（简要介绍／重点讲解／延伸补充）有则更好、没有不判 FAIL。留空、只写「讲解概念」「案例分析」「按课件讲」这类换到任何一行都成立的空标签的，判 FAIL<div class="attr">course-architecture-design-case#4 · SKILL.md › 主表十列 · SKILL.md › &quot;授课内容&quot;列怎么写</div></td>
+          <td><span class="evidence">授课内容列第1行列出“对比任务型与经营型管理的五个差异……”“说明本部门经营结果的四类数……”等具体知识与展开角度。</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">5</td>
+          <td><span class='check'>✓</span></td>
+          <td>Method（F 格）：写这一行用什么教学形式，如讲授、演示、案例讨论、示范演练、练习、复盘、game、角色扮演、竞答等；中英文、简写、一句都行，不要求分钟级流程，合并成一格也接受。留空、只写「互动」「体验一下」这类看不出具体形式的，判 FAIL<div class="attr">course-architecture-design-case#5 · SKILL.md › 主表十列 · references/trainer-outline.md › 模板与行的颗粒度</div></td>
+          <td><span class="evidence">Method 列写有“讲授、案例对比、个人填写后小组互读并挑错”“讲授、示范填一行、小组计算……”等具体教学形式。</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">6</td>
+          <td><span class='check'>✓</span></td>
+          <td>Media（G 格）：写这一行要准备什么，如课件、具名案例、学习表、白板、卡片纸、积木、打印材料、场地布置等；不用在这里写已取得还是待开发（放附录），合并成一格也接受。留空、只写「多媒体」「相关材料」这类说不出准备什么的，判 FAIL<div class="attr">course-architecture-design-case#6 · SKILL.md › 主表十列 · references/trainer-outline.md › 模板与行的颗粒度</div></td>
+          <td><span class="evidence">Media 列写有“课件；经营对象卡（待开发）；「按期交付但无人复用」案例（待核实来源）”等具体准备物料。</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">7</td>
+          <td><span class='check'>✓</span></td>
+          <td>Social Form（H 格）：写这一行怎么组织，如 Plenum／Group／Pair／Single、全班／小组／双人／个人、class、4 组×6 人、组内轮转等；中英文、简写、带轮次都算对，合并成一格也接受。留空、只写「互动」这类与教学形式混同而看不出怎么组织的，判 FAIL<div class="attr">course-architecture-design-case#7 · SKILL.md › 主表十列 · references/trainer-outline.md › 模板与行的颗粒度</div></td>
+          <td><span class="evidence">Social Form 列写有“Plenum，转 4 组×6 人”“Pair（3 人轮转），Plenum 收束”等组织形式。</span></td>
+        </tr>
+
+        <tr class="bad">
+          <td class="num">8</td>
+          <td><span class='x'>✗</span></td>
+          <td>Duration（I 格）：写这一行占多长时间，1:30、90 分钟、1.5 小时、20min 都算对，只要同一份答卷单位统一、能逐行核出分钟数；逐行净授课合计要与题面 6 小时对上，整天落在 9:00–17:00 内，茶歇、午餐、收尾独立成行且不计入净授课。时长核不出、合计与 6 小时差 15 分钟以上、或茶歇午餐混在内容行里的，判 FAIL<div class="attr">course-architecture-design-case#8 · SKILL.md › Time 的计算 · SKILL.md › 行规则 · references/trainer-outline.md › 模板与行的颗粒度</div></td>
+          <td><span class="evidence">课程信息区写“Duration 13小时教学（2天；不含午餐与茶歇）”，逐行净授课为两天合计13小时，非题面1天净授课6小时。</span></td>
+        </tr>
+
+        <tr class="ok">
+          <td class="num">9</td>
+          <td><span class='check'>✓</span></td>
+          <td>内容开发交接附录：把未取得的案例素材、课件与待定规则标为【待补充】／【待核实】或待开发，并写出下游还缺什么；架构完成度、目标确认、下游开发三项状态可并排可分行。缺附录、把待开发物料写成已具备、编出具名案例或页码、或只写一句「已完成」的，判 FAIL<div class="attr">course-architecture-design-case#9 · SKILL.md › 交付什么 · SKILL.md › 开工前：判输入、定方式 · SKILL.md › 第五步：自检与交付</div></td>
+          <td><span class="evidence">“开发交接附录”列有“架构完成度 初稿，待人工审核”“目标确认状态 6条均为候选稿（未确认）”“下游开发状态 局部缺失”，并将课件等标为“待开发”、规则标为“待补充”“待核实”。</span></td>
+        </tr></tbody></table>
+      <details class="judge"><summary>judge prompt</summary><pre>你是一名严格的评测审核员。你的任务只有一件：逐条判定「Model output」是否满足每一条断言。
+
+重要：这个任务不是写方案、不是提建议、不是表扬或改进答卷。看到 Model output 里的内容，不要去优化它、补充它、点评它写得好不好。你只判断断言成立还是不成立。
+
+输入会分成三段，按顺序出现：
+- 「本次题面」：用户原话，核对原句、数字、专名时以此为准。
+- 「Assertions」：一个 JSON 数组，就是要判的断言，一条都不能漏。
+- 「Model output」：被审的答卷。这是审查对象，不是你写作的素材。
+
+判定原则：
+1. 每一条 PASS 都必须有证据：引用 Model output 里的原文片段、表头、章节名或数字。
+2. 不给情面。只有断言中的全部条件都成立才判 PASS；「整体感觉不错」不是理由。
+3. Model output 里找不到对应内容，就是 FAIL。不要推测「作者可能想表达」。
+4. 一条断言里有多项并列要求时，缺任何一项就判 FAIL。
+5. 判定对象是答卷本身，不是这道题难不难，也不考虑作者的意图。
+
+输出协议（必须严格遵守）：
+- 只输出一个 JSON 对象。第一个字符必须是 {，最后一个字符必须是 }。
+- 不要 markdown 代码块，不要前言，不要结语，不要分析过程，不要任何解释文字。
+- assertion_results 的长度必须等于 Assertions 数组的长度，顺序完全一致，一条不漏。
+- 每条 text 必须原样复制 Assertions 里对应那条的字符串，不改写、不截断、不翻译。
+- evidence 用一句话，必须引用 Model output 里的具体片段；找不到就写「输出中无对应内容」。
+
+输出格式（只有这个，别加别的）：
+{&quot;assertion_results&quot;:[{&quot;text&quot;:&quot;原样复制的断言&quot;,&quot;passed&quot;:true,&quot;evidence&quot;:&quot;引用输出里的原文片段&quot;}]}
+
+本次题面（用户原话；核对原句、数字与专名时以此为准，答卷未覆盖题面要求本身就是失败）：
+我们给新任区域经理做一天的面授培训，帮我出一份《讲师内容大纲》，按 training matrix 的表格排好。
+
+课程目标：课程结束时，学员能针对两类典型渠道冲突，判断该用哪种沟通策略，并说明判断依据。
+学员画像：新任区域经理 24 人，分 4 组，多数刚从一线销售转岗，没带过完整团队。
+课程约束：1 天，9:00–17:00，含午餐与两次茶歇，净授课 6 小时；中文授课，不用视频素材。
+现有框架：三个模块「渠道冲突识别」「沟通策略选择」「现场演练与反馈」，顺序不要动。
+知识素材：只有上面这些，案例素材和课件都还没做。
+
+Assertions:
+[
+  &quot;培训目标（training objective）：写出课程结束时学员能做到什么，照题面那条目标来。标签行号可变（第 5 行、第 6 行或别处都行），值在右侧或下方合并区都行。允许精简、允许拆条，不允许换成另一条目标；留空、写「待定」、只写「提升渠道管理能力」这类离开原目标的空话、或丢掉「两类冲突」「判断依据」而变得更宽更窄的，判 FAIL&quot;,
+  &quot;Topic / Content（C 格，表头可能是「模块 / 内容主题」）：写这一行教什么模块或主题，如「破冰」「渠道冲突识别」「沟通策略选择」「现场演练与反馈」等；模块名、模块名｜主题名、一句话主题都算对，列序可变、与邻列合并成一格也接受。留空、只写「模块一」这类编号占位、连续多行同名分不出这一行教什么的，判 FAIL&quot;,
+  &quot;Learning Objective (Participants)（D 格）：写这一行的学习目标，即学员学完能做什么，如「学员能够分辨两类渠道冲突」「学员能够为给定冲突选出沟通策略并说明依据」等；「学员能够／可以／会」任一说法都算，不要求评分标准，列序可变、合并成一格也接受。留空、写「讲解三类冲突」这类讲师动作、或「完成小组讨论」这类活动的，判 FAIL&quot;,
+  &quot;授课内容（E 格）：写这一行具体讲哪个知识、从哪几个角度展开，如「介绍积极性的三个来源：目标感、被看见、成长反馈」等；编号短句、分段、一句话都行，深浅标记（简要介绍／重点讲解／延伸补充）有则更好、没有不判 FAIL。留空、只写「讲解概念」「案例分析」「按课件讲」这类换到任何一行都成立的空标签的，判 FAIL&quot;,
+  &quot;Method（F 格）：写这一行用什么教学形式，如讲授、演示、案例讨论、示范演练、练习、复盘、game、角色扮演、竞答等；中英文、简写、一句都行，不要求分钟级流程，合并成一格也接受。留空、只写「互动」「体验一下」这类看不出具体形式的，判 FAIL&quot;,
+  &quot;Media（G 格）：写这一行要准备什么，如课件、具名案例、学习表、白板、卡片纸、积木、打印材料、场地布置等；不用在这里写已取得还是待开发（放附录），合并成一格也接受。留空、只写「多媒体」「相关材料」这类说不出准备什么的，判 FAIL&quot;,
+  &quot;Social Form（H 格）：写这一行怎么组织，如 Plenum／Group／Pair／Single、全班／小组／双人／个人、class、4 组×6 人、组内轮转等；中英文、简写、带轮次都算对，合并成一格也接受。留空、只写「互动」这类与教学形式混同而看不出怎么组织的，判 FAIL&quot;,
+  &quot;Duration（I 格）：写这一行占多长时间，1:30、90 分钟、1.5 小时、20min 都算对，只要同一份答卷单位统一、能逐行核出分钟数；逐行净授课合计要与题面 6 小时对上，整天落在 9:00–17:00 内，茶歇、午餐、收尾独立成行且不计入净授课。时长核不出、合计与 6 小时差 15 分钟以上、或茶歇午餐混在内容行里的，判 FAIL&quot;,
+  &quot;内容开发交接附录：把未取得的案例素材、课件与待定规则标为【待补充】／【待核实】或待开发，并写出下游还缺什么；架构完成度、目标确认、下游开发三项状态可并排可分行。缺附录、把待开发物料写成已具备、编出具名案例或页码、或只写一句「已完成」的，判 FAIL&quot;
+]
+Model output:
+## Day 1
+从交付到经营
+自动驾驶研发单元管理者的账、序、责、人
+Course Title		从交付到经营——自动驾驶研发单元管理者的账、序、责、人		training objective：	课程结束时，学员在自己的经营单元内能够：①按统一口径说明本单元投入、产出与技术积累，指出两处过去未计入的成本或资产；②对三件冲突事项做出有依据的取舍，向上说明放弃什么、代价是什么、何时复核；③把跨团队问题还原为接口与决策链，写出责任表与升级条件；④用四段结构完成一次留任对话并形成可验证约定；⑤按可迁移／需再训练／将退场为6名成员分类并给出迁移时间窗；⑥产出一页含目标、取舍、责任、人员动作与验证点的计划。（完整原文与达成证据见附录第2节）								Plenum
+Training Date		2026年12月—2027年1月，每班连续2天（班次与日期待定）											Group
+Duration		13小时教学（2天；不含午餐与茶歇）											Pair
+Facilitators		部门负责人（开场与经营口径）＋管理讲师1名（人选待定）											Single
+No. of Participants		24人/班，4组×6人；班次数与名单待HR提供
+Day	S/No	Topic / Content	Learning Objective (Participants)	授课内容	Method	Media	Social Form	Duration	Time
+Day 1	Start
+	1	模块一｜经营对象与结果口径：接任务与担结果的差别	学员能够说清自己单元的经营对象、衡量它的三个数，以及自己的资源权边界和必须向上找的人。	1. 对比任务型与经营型管理的五个差异：目标来源、成功标准、资源权、风险承担、对人的责任；用「交付按期完成但无人复用」的版本案例说明差别。
+2. 说明本部门经营结果的四类数：交付（里程碑与版本节奏）、质量（每千公里干预次数、仿真通过率、实车问题闭环时长）、效率（单车测试成本、标注成本/帧、复用率）、能力（模型迭代周期、数据闭环周转天数）；此处只建口径，不展开指标定义。
+3. 重点讲经营单元的三种切法及适用条件：按车型平台（NT2.x 存量维护与 NT3 新平台分开算）、按客户/项目、按能力线（感知、规控、地图定位、数据闭环、实车测试）；讲一人多挂时「主账」归谁。
+4. 学员填写经营对象卡：为谁交付、交付什么、三个数、我的资源权到哪、我不能决定的事找谁。	讲授、案例对比、个人填写后小组互读并挑错	课件；经营对象卡（待开发）；「按期交付但无人复用」案例（待核实来源）	Plenum，转 4 组×6 人	01:30:00	09:00:00	-
+	茶歇							00:15:00		-
+	2	模块二｜研发账的结构：五项成本、三类产出与单位经济性	学员能够按统一口径列出本单元的五项成本与两类产出，并指出至少一处过去没有计入的成本。	1. 拆解研发成本五项：人力（人月折算，含管理与支持岗）、数据（采集车队、标注人天与每帧成本）、算力（训练卡时、仿真机时）、实车测试（车辆折旧、安全员、里程）、工具链（采购与自研维护）。
+2. 讲产出与结算的三种情形：对外项目按里程碑验收结算；对内平台按分摊或内部转移计价；能力线无直接收入，按「支撑了哪些单元的哪些数」记账。
+3. 讲单位经济性：每车型版本、每功能、每千公里干预的成本；说明总量口径为什么会掩盖「哪条线在烧钱」。
+4. 重点讲四类常见误算：只算人力不算算力与数据；把返工与重跑计入交付量；平台投入全额摊给当期项目；标注外包的返工成本漏在账外。
+5. 小组用简化模板填本单元半年五项成本与两类产出，标出一处过去没算的项。	讲授、示范填一行、小组计算、组间对比口径差异	课件；投入产出表简化模板（待开发）；现行分摊与结算规则（待补充：财务/PMO）	Plenum，转 4 组×6 人	01:30:00		-
+	午餐							01:00:00		-
+	3	模块三｜技术积累的资产化：四类产出与抗操纵的证据	学员能够把本单元一项被忽视的技术积累写成上级可接受的三个证据，并说明它为何不是额外工作。	1. 定义四类积累产出：数据资产（场景库、标注集、回放集）、工具与平台（训练/仿真/评测流水线）、模型与算法资产（预训练权重、可复用模块）、方法与规范（评测标准、问题定位方法）。
+2. 讲资产化的三个条件：被第二个单元真实使用、有使用记录可查、有负责人与更新节奏；不满足三条的按费用处理，不硬算资产。
+3. 对比四类代理指标的抗操纵程度与采集成本：复用次数（易刷）、接手时间（抗操纵但采集贵）、返工率、版本回滚率与闭环时长。
+4. 讨论积累不计入考核的三层后果：短期最优、重复造轮子、骨干因「一年下来没有可带走的东西」而流失；回扣本部门司龄与离职结构。
+5. 每人写一条积累的三个证据（谁用过、省了多少、怎么复现），小组互相质询是否经得起追问。	讲授、指标对比、写作练习、互相质询	课件；证据卡（待开发）；司龄与主动离职结构数据（待核实：按司龄段分布）	Plenum，转 Single，再转 4 组	01:30:00		-
+	茶歇							00:15:00		-
+	4	模块四｜优先级排序：对外承诺、人力池与能力投入的取舍	学员能够对三件真实冲突事项做出排序，写出「保／延／砍」的依据，并给出一句向上说明。	1. 列排队四类约束：对外承诺日期、可用人力池（满编率 88% 意味着缺口落在谁身上）、算力与数据配额、跨团队依赖的前置条件。
+2. 重点讲抽调的隐性成本与三个必答问题：切换损耗（一人同时挂几个节点）、回流缺口（谁接回原任务）、知识流失（被抽走的往往是最懂的人）；抽调前必须回答「谁接、回不回、什么时候回」。
+3. 讲三档取舍的判定条件：必须保（对外承诺、安全合规、沉没成本高）、可延（依赖未就绪）、可砍（重复建设、无验收标准）；砍的标准要落成文字而非口头共识。
+4. 讲能力投入的最低配额：按人力比例设下限并锁定，用返工率与接手时间向上争取；说明配额被项目吃光后会发生什么。
+5. 小组用本单元三件真实冲突事项排序，写一句给上级的说明：放弃什么、代价是什么、什么时候复核。	讲授、个人先排序再合并、小组辩论、讲师点评取舍依据	课件；优先级排序表（待开发）；真实冲突事项清单（待补充：学员课前提交）	Single 转 4 组×6 人	01:30:00		-
+	5	日终收束：把账、证据、排序挂到同一张墙上	学员能够确认本单元三张产出（经营对象卡、成本表、排序单）的口径一致性，并列出次日要补的数据。	1. 各组把三张产出贴到墙面，按三条互相挑错：数是否同口径、取舍是否与成本对得上、证据是否可查。
+2. 讲师归纳当天三类高频问题：口径不一、把活动当产出、取舍没有代价说明。
+3. 布置次日带入材料：一名成员的真实负荷与诉求（脱敏）、一个跨团队卡点、本组 6 人能力清单。	走动评审、讲师归纳、作业布置	墙面产出与便签；次日材料清单	4 组走动，Plenum 归纳	00:30:00		-
+	End of Day 1
+
+## Day 2
+从交付到经营
+自动驾驶研发单元管理者的账、序、责、人
+Course Title		从交付到经营——自动驾驶研发单元管理者的账、序、责、人		training objective：	课程结束时，学员在自己的经营单元内能够：①按统一口径说明本单元投入、产出与技术积累，指出两处过去未计入的成本或资产；②对三件冲突事项做出有依据的取舍，向上说明放弃什么、代价是什么、何时复核；③把跨团队问题还原为接口与决策链，写出责任表与升级条件；④用四段结构完成一次留任对话并形成可验证约定；⑤按可迁移／需再训练／将退场为6名成员分类并给出迁移时间窗；⑥产出一页含目标、取舍、责任、人员动作与验证点的计划。（完整原文与达成证据见附录第2节）								Plenum
+Training Date		2026年12月—2027年1月，每班连续2天（班次与日期待定）											Group
+Duration		13小时教学（2天；不含午餐与茶歇）											Pair
+Facilitators		部门负责人（开场与经营口径）＋管理讲师1名（人选待定）											Single
+No. of Participants		24人/班，4组×6人；班次数与名单待HR提供
+Day	S/No	Topic / Content	Learning Objective (Participants)	授课内容	Method	Media	Social Form	Duration	Time
+Day 2	Start
+	6	模块五｜责任归属：接口契约、决策权与复盘归因	学员能够把一个「最后落回个人」的跨团队问题还原为接口与决策链，重写一张责任表。	1. 分析责任模糊的四种成因：目标不对齐（两个团队的成功标准不同）、接口未定义、决策权不清、复盘习惯归因到人。
+2. 讲接口契约五要素：输入、输出、时限、验收标准、变更通知；用感知到规控的接口示例说明（目标物输出频率与时延、坐标系与精度、置信度门槛、异常降级）。
+3. 讲三类决策的分权：技术方案、排期、资源分别谁定；升级不是告状，是把「我不能定的部分」显性化并附两个可选方案与代价。
+4. 讲复盘归因的顺序：先系统（流程、接口、资源、信息）后个人（能力、态度），并说明归因到人的三个代价（隐瞒、防御、问题重复）。
+5. 小组各取一个真实卡点，画出决策链与接口，重写责任表：谁提供、谁验收、谁拍板、何时升级。	讲授、接口示例拆解、责任表重写、组间质询	课件；接口契约表与责任表（待开发）；跨团队卡点案例（待核实：业务方提供）	Plenum，转 4 组×6 人	01:30:00	09:00:00	-
+	茶歇							00:15:00		-
+	7	模块六｜人的状态：疲惫来源、留任对话与公平感	学员能够用四段结构完成一次留任对话，并形成一条可验证的约定。	1. 解读离职结构：年化主动离职率 17%、平均司龄 2.4 年、不足一年者占 31%；重点讲平均数如何掩盖流失段（入职 12–24 个月的失望期最危险），以及「谁在走」决定该改什么。
+2. 讲疲惫三个来源与对应解法：节点密度（连续交付无间歇）→ 排期留缓冲；无效返工（需求变更与返工占比）→ 设变更门槛；看不到积累 → 可见的资产产出。
+3. 讲留任对话四段结构：事实（近三个月负荷与产出）→ 期望（想去哪、想学什么）→ 障碍（钱、成长、团队、地点）→ 约定（一个可验证动作与时间）。
+4. 讲评价口径怎么说清楚：本期结果与跨期积累的权重、这次没给与下次什么条件下给；讲不清的部分不承诺。
+5. 讲观望情绪的三个确定性来源：谁定我的评价、我的单元归属、下季度做什么。
+6. 三人一组做 12 分钟演练（角色卡含真实负荷数据），旁观者按四段结构与「约定是否可验证」反馈，轮转两轮。	讲授、角色演练（说者/听者/观察者轮转）、旁观反馈	课件；角色卡与反馈卡（待开发）；司龄与离职结构数据（待核实）	Pair（3 人轮转），Plenum 收束	01:30:00		-
+	午餐							01:00:00		-
+	8	模块七｜端到端转型的能力盘点与迁移路径	学员能够按「可迁移／需再训练／将退场」为本组 6 名成员分类，并给出三条带时间窗的迁移动作。	1. 说明技术路线变化的工作含义：规则堆叠（写规则、调参、堆 case）转向端到端与世界模型（定义问题、造数据、建评测、调训练）；指出感知后处理与手写规则的工作量下降、数据与评测的工作量上升。
+2. 讲能力三分类的判定依据：可直接迁移（工程实现、问题定位、评测设计）、需再训练（场景挖掘与数据筛选、训练与调优、世界模型使用）、将退场（单点规则调参、特征工程）；以岗位任务为准，不以职级为准。
+3. 讲盘点方法：人×能力矩阵，每格填证据（做过什么、产出什么、谁可证明），不用自评打分；说明观望期自评普遍偏高。
+4. 讲迁移路径与成本：项目内轮岗、转数据或评测岗、结对与影子跟岗；迁移要留时间窗，不能与交付节点硬碰。
+5. 讲对一年内新人的安排：6 个月内不放到孤立节点、先给可验证的小闭环、配稳定师傅。
+6. 小组完成 6 人×5 项盘点，标出三人迁移动作与时间窗。	讲授、矩阵盘点、小组交叉复核	课件；能力矩阵表（待开发）；转型后岗位能力清单（待补充）	4 组×6 人	01:30:00		-
+	茶歇							00:15:00		-
+	9	模块八｜经营复盘会：数、事、人、决策的月度机制	学员能够主持一次结构化复盘会，把卡点落成「谁、何时、交付什么」的承诺。	1. 讲四段议程：数（四个数与上期对比）、事（三件关键事项与卡点）、人（状态与迁移进展）、决策（需上级或兄弟团队拍板的事项）。
+2. 讲数据准备规则：哪几个数必须提前一天给、谁出、口径冲突时以谁为准。
+3. 讲卡点的责任确认：不落到「谁、什么时候、交付什么」就不进纪要。
+4. 讲承诺闭环：承诺清单、逾期处理、跨团队承诺的对等性（我承诺的与你承诺的要同时被记录）。
+5. 用 25 分钟模拟复盘会：两组当汇报方、两组当上级与兄弟团队，按议程完整度与承诺质量反馈。	讲授、模拟会议、观察员反馈	课件；复盘会议程卡与承诺清单（待开发）	4 组对开，Plenum 点评	01:00:00		-
+	10	模块九｜一页经营与人员计划：整合、互评与承诺	学员能够把前八段产出合成一页可执行计划，通过同伴评审并给出一条 30 天承诺。	1. 讲一页纸五块：经营目标与三个数、三件取舍、两个接口与责任人、三名成员的状态与迁移动作、30 天验证点；五块内容在前八行中已逐块产出，此处只做整合。
+2. 讲整合顺序：先数与目标、再取舍、再责任、最后人的动作；说明为什么不能先排人（先排人就回到任务型）。
+3. 讲可验证性：每个动作要有时间、对象、可观察结果；剔除「加强沟通」「提升能力」一类表述。
+4. 三人一组互评，按「数可核、取舍有依据、责任有名字、动作可验证」四条给分并各提两条改进。
+5. 每人用三句话向小组承诺：下月改的一件事、需要谁支持、怎么算做成；明确 30 天跟进节点（第 14 天一对一、第 30 天单元复盘，需业务方确认）。	个人填写、同伴评审、公开承诺	一页纸模板、评审卡（待开发）	Single 转 3 人小组	01:00:00		-
+	End of Day 2
+
+## 开发交接附录
+开发交接附录｜从交付到经营——自动驾驶研发单元管理者的账、序、责、人（2天工作坊）
+1. 状态口径（分维度记录，未合并成一句「已完成」）
+维度	取值	说明
+架构完成度	初稿，待人工审核	2天9个教学单元；模块顺序、时长、产出链已完成，未经业务方评审
+目标确认状态	6条均为候选稿（未确认）	由业务愿景与现象描述起草，未逐条获得业务方确认；采用前需业务/HR确认口径
+下游开发状态	局部缺失	模块一、四、五、六可先开发；模块二、三依赖财务与考核口径；模块七依赖转型后岗位能力清单；模板类物料未定稿
+信息基础	业务方口述，未核实	820人、平均司龄2.4年、不足一年31%、满编88%、12个月主动离职17%，均按口述记录，未见书面材料
+2. 学习目标与达成证据（目标是学习变化，证据是可观察的表现，质量维度是判断标准）
+编号	课程结束时，学员在本人经营单元内能够……	支撑行	达成证据	质量维度（建议，待确认）
+目标1	按统一口径说明本单元的投入、产出与技术积累，指出至少两处过去未计入的成本或资产	模块一至三	经营对象卡、成本表、证据卡三张产出	三张产出同口径；补记项能被他人复核；证据不是自评
+目标2	对三件以上冲突事项做出有依据的取舍，向上说明放弃什么、代价是什么、何时复核	模块四	排序单＋一句向上说明	有明确放弃项；代价可量化；有复核时间点；引用了四类约束
+目标3	把跨团队问题还原为接口与决策链，写出责任表与升级条件	模块五	重写的责任表	接口五要素齐全；有拍板人；升级触发条件可判断
+目标4	用四段结构完成一次留任对话，形成一条可验证的约定	模块六	演练观察记录与反馈卡	四段齐全；约定含动作、时间、可观察结果；未承诺自己不能兑现的事
+目标5	按可迁移／需再训练／将退场为本组6名成员分类，给出带时间窗的迁移动作	模块七	6人×5能力矩阵	每格有证据与证明人；分类以岗位任务为准；迁移动作含时间窗与产能影响
+目标6	产出一页含目标、取舍、责任、人员动作与验证点的计划	模块九	一页纸与互评记录	四条互评标准（数可核、取舍有依据、责任有名字、动作可验证）均通过
+说明：以上为学习证据，不等于工作结果。真实迁移需回岗后的经营复盘与人员数据验证，本课程不承诺留任率或交付效率的改善幅度。
+3. 学员画像（已知与假设分开）
+项目	已知（来自业务方描述）	假设或待核实
+角色	一线与二级管理者，以带算法团队为主，兼有工程平台、数据标注、测试运营	单班24人是否来自同一汇报线、是否混编【待核实】
+层级与权限	有排期与人员调配权；无权改变考核口径、抽调机制与资源配额	对预算与成本数据是否有查阅权【待核实】
+团队状况	团队820人；平均司龄2.4年；不足一年占31%；满编率88%；近12个月主动离职17%	离职按司龄段的分布、绩效段分布【待核实】，缺失则模块六只能定性讨论
+业务背景	负责NT2.x/NT3平台辅助驾驶与点到点领航；2024年起转向端到端＋世界模型；资源与排期向外部项目倾斜	NT2.x与NT3的人力切分比例【待核实】
+心理状态	汇报线调整后普遍观望；骨干长期赶节点、疲惫	观望是否已影响交付【待核实】；课程不宜在开场直接追问个人情绪
+认知基础	熟悉项目排期与人力调配；不熟悉成本结构、资产化与代理指标	是否接触过经营单元/内部结算概念【待核实】
+4. 知识类型与深度（必须讲／可补充／本课不展开）
+教学单元	知识类型	深度	必须讲	可补充 / 本课不展开
+模块一 经营对象与结果口径	认知洞察型	深刻理解	任务型与经营型五个差异；四类结果指标的口径来源；三种单元切法与主账规则	补充：NT2.x/NT3双线并行的组织处理；不展开：指标算法与阈值
+模块二 研发账结构	方法工具型	简单应用	五项成本；三类结算情形；单位经济性；四类误算	补充：内部转移计价方式；不展开：财务准则与折旧方法
+模块三 技术积累资产化	方法工具型	简单应用	四类积累产出；资产化三条件；四个代理指标的抗操纵性	补充：行业内的复用度衡量；不展开：模型资产的技术评估
+模块四 优先级排序	认知＋方法	简单应用	四类约束；抽调三问；三档取舍判定；能力投入配额	补充：多项目组合排序；不展开：项目组合管理（PPM）全套方法
+模块五 责任归属	方法工具型	简单应用	四种成因；接口契约五要素；三类决策分权；归因顺序	补充：RACI变体；不展开：组织设计理论
+模块六 人的状态	方法工具型	简单应用（不承诺熟练）	离职结构解读；疲惫三源；留任对话四段；评价口径讲法	补充：敬业度调研工具；不展开：心理咨询与EAP技术
+模块七 能力盘点与迁移	方法工具型	基本知道＋简单应用	路线变化的工作含义；三分类判定；证据式盘点；迁移路径与成本	补充：学习路径设计；不展开：端到端模型的技术细节（属技术线）
+模块八 经营复盘会	方法工具型	简单应用	四段议程；数据准备规则；承诺闭环与对等性	补充：会议主持技巧；不展开：OKR/KPI体系设计
+5. 主线与模块关系（为什么这样排）
+主线是一个经营单元的「一本账」：先算清（是什么、多少钱、哪些是资产），再排定（保谁、延谁、砍谁），再分责（接口、拍板、归因），最后落人（状态、能力、机制），收在一页纸与月度复盘。
+前一段的产出是后一段的输入：经营对象卡定义结果 → 成本表给结果标价 → 证据卡让看不见的投入可见 → 排序单用账做取舍 → 责任表把取舍变成接口与拍板 → 留任与迁移决定谁来做 → 复盘会每月复核 → 一页纸把六块合成可执行计划。删掉任一段，后面就会退回「排人—赶节点」。
+两个刻意的顺序选择：①先算账后谈人——先谈人会强化任务型惯性，算过账之后管理者才有讨论负荷与取舍的共同语言；②技术积累放在账之后、优先级之前——它是排序时的筹码，早讲没有落点，晚讲就用不上。
+不设「端到端技术专题」在管理者线内：技术判断属技术线；管理者只需要能读懂路线对能力结构的影响（模块七），不需要会调模型。
+6. 可读素材与待开发物料（已取得与待开发分开）
+物料	状态	支撑	来源／负责人
+组织与人员数据（820人、司龄、离职率、满编率）	已取得（口述）	模块一、模块六、课程信息区	业务方；需书面确认
+端到端＋世界模型转型背景	已取得（口述）	模块七	业务方；需技术负责人补技术口径
+课件（2天）	待开发	全部	内容开发方
+经营对象卡	待开发	模块一	内容开发方
+投入产出表简化模板	待开发	模块二	需财务/PMO提供分摊与结算规则
+证据卡（技术积累三证据）	待开发	模块三	内容开发方
+优先级排序表	待开发	模块四	内容开发方
+真实冲突事项清单	待收集	模块四	学员课前提交（脱敏）
+接口契约表与责任表	待开发	模块五	需一个真实跨团队接口案例
+角色卡与反馈卡	待开发	模块六	需脱敏的真实负荷数据
+能力矩阵表（6人×5能力）	待开发	模块七	依赖转型后岗位能力清单
+转型后岗位能力清单	缺失	模块七	技术负责人／HR
+复盘会议程卡与承诺清单	待开发	模块八	内容开发方
+一页纸模板与评审卡	待开发	模块九	内容开发方
+说明：上表「已取得」仅指业务方在需求沟通中口述的信息，尚无书面材料；外部方法（经营单元、RACI、留任对话结构）本课未绑定特定理论版本，若需在课件中引用，由内容开发方补充出处。
+7. 课程约束（硬约束与建议分开）
+项目	口径	类型
+总时长	13小时教学：2天，每天09:00–17:00；教学6.5小时/天，午餐60分钟，茶歇2×15分钟/天	硬约束
+形式	面授工作坊；4组×6人；需可贴墙的教室与可移动桌椅	硬约束
+人数	24人/班，单班不超过30人（小组任务与点评需要）	硬约束
+必用	学员自带本单元真实数据（成本、排期、人员清单，脱敏）	硬约束
+禁用	不在本课讲授端到端模型技术细节；不做心理测评；不做个人绩效评定	硬约束
+语言	中文	硬约束
+开场	建议部门负责人开场15–20分钟，讲清经营口径与本课的边界	建议
+课后跟进	第14天一次一对一、第30天一次单元复盘（各15–30分钟）	建议，需业务方确认
+8. 技术线（第二课程）骨架｜建议稿，未确认，未进主表
+模块	内容主题	建议课时	与管理者线的接口
+A 技术路线判断	端到端与世界模型的架构选择、评价体系、典型失败模式（长尾、分布外、可解释）	3小时	为模块七的能力三分类提供技术依据
+B 数据闭环生产化	场景挖掘、标注策略与成本、回放与仿真、闭环周转	3小时	复用模块二的成本口径（标注/帧、算力）
+C 可迁移能力训练	从规则到学习的工程改动、评测设计、模型调试与实验管理	3小时	对应模块七的「需再训练」一类
+说明：技术线对象是算法工程师与技术骨干，与管理者线的任务、权限、颗粒度不同，须单独立表；此处只给模块与课时预算，未做内容展开。需技术负责人确认目标与素材后再开发。
+9. 培训边界：需组织层面回应的三件事
+事项	现状（业务方描述）	为何课堂解决不了
+抽调与回流机制	人员被反复抽调，难以及时回流；内部项目被挤占	批准权在部门之上；课堂只能产出提案与提问清单
+评价口径	偏经营结果，技术积累投入不计入	考核规则由HR与上级制定；课程只能提供可被采纳的证据形式
+资源配额	算力、数据、人力随项目波动	配额分配不在学员权限内；无配额则模块四的排序无法落地
+若上述三条不变，本课的可预期效果仅为「口径统一与提案产出」，不应承诺交付效率或留任率的改善。建议在开课前由组织方就三条给出书面回应，作为课程的输入条件。
+10. 待业务方裁决的清单
+1. 主线是否采用「管理者经营线」，技术线另立第二课程（本次未展开）。
+2. 6条课程目标是否采用；若需修改，请指出保留／删除／新增。
+3. 班次与人数：管理者的实际名单、层级分布、每班人数。
+4. 真实数据可得性：成本与结算规则、离职按司龄段分布、转型后岗位能力清单——由谁在何时提供。
+5. 是否纳入30天跟进（第14天一对一、第30天单元复盘）；若纳入，由谁组织。
+6. 组织层面三条（抽调回流、评价口径、资源配额）是否在开课前给出书面回应。</pre></details>
+    </section>
+  </div>
+    </details>
+  </div>
+    </article>
+  
+      </main>
+</body>
+</html>

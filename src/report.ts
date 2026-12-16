@@ -23,6 +23,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { BenchmarkJson, GradingJson, ToolCall } from "./types.js";
+import { formatAssertionRefs, groupAssertionRefs } from "./assertion-meta.js";
 
 export interface GenerateReportArgs {
   /** Workspace directory that contains per-skill subfolders. */
@@ -254,15 +255,34 @@ function renderAssertionsTable(grading: GradingJson): string {
     return `<p class="muted">No assertions.</p>`;
   }
   const rows = grading.assertion_results
-    .map(
-      (r, i) => `
+    .map((r, i) => {
+      // Attribution: short label plus the modules of the skill this rule came
+      // from. Without it a FAIL only says "assertion #7", which forces a manual
+      // hunt through SKILL.md.
+      const refs = formatAssertionRefs(r.refs);
+      const attribution = [r.label, refs].filter(Boolean).join(" · ");
+      // Several sentences from one module collapse to `×N` above. Spell them out
+      // here — a table cell wraps, whereas the terminal line is clipped at 200
+      // chars, which is exactly why the quotes do not live in `attr`.
+      const quoteList = groupAssertionRefs(r.refs)
+        .filter((group) => group.count > 1 && group.quotes.length > 0)
+        .map(
+          (group) => `
+            <li><span class="where">${escapeHtml(group.where)} ×${group.count}</span>${
+              group.quotes.map((quote) => `<span class="q">「${escapeHtml(quote)}」</span>`).join("")
+            }</li>`
+        )
+        .join("");
+      return `
         <tr class="${r.passed ? "ok" : "bad"}">
           <td class="num">${i + 1}</td>
           <td>${r.passed ? "<span class='check'>\u2713</span>" : "<span class='x'>\u2717</span>"}</td>
-          <td>${escapeHtml(r.text)}</td>
+          <td>${escapeHtml(r.text)}${
+            attribution ? `<div class="attr">${escapeHtml(attribution)}</div>` : ""
+          }${quoteList ? `<ul class="ref-quotes">${quoteList}</ul>` : ""}</td>
           <td><span class="evidence">${escapeHtml(r.evidence || "—")}</span></td>
-        </tr>`
-    )
+        </tr>`;
+    })
     .join("\n");
   return `<table class="assertions"><thead><tr><th>#</th><th></th><th>Assertion</th><th>Evidence</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -442,6 +462,11 @@ const STYLES = `
   table.assertions .check { color: var(--ok); font-weight: 600; }
   table.assertions .x { color: var(--bad); font-weight: 600; }
   table.assertions .evidence { color: var(--muted); font-size: 12px; }
+  table.assertions .attr { color: var(--muted); font-size: 11px; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.assertions .ref-quotes { list-style: none; margin: 4px 0 0; padding: 0; }
+  table.assertions .ref-quotes li { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.assertions .ref-quotes .where { opacity: 0.75; }
+  table.assertions .ref-quotes .q { margin-left: 4px; }
   details.tools { margin: 12px 0; }
   details.tools > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0; }
   details.tools[open] > summary { color: var(--fg); font-weight: 500; }

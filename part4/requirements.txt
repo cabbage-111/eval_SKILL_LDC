@@ -1,0 +1,10 @@
+# part4 的运行依赖
+#
+# 只列出「不装就跑不起来」的包：
+pyyaml>=6.0            # 读台账 YAML；产物没带 refs 时也用来回读 case.yaml
+gepa                   # 优化引擎；未安装时 ledger / diagnose / selftest 仍可跑
+
+# 说明：
+# - gepa 会自带 litellm 等依赖，安装体积不小，装之前请先确认。
+# - 本地 qwen 需要 OpenAI 兼容端点（ollama / vllm），本模块不代装模型服务。
+# - 真正跑评测用的是仓库自己的 node 链路（dist/cli.js），不需要额外装 node 包。

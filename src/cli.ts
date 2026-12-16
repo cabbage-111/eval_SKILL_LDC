@@ -5,7 +5,9 @@ import { Command } from "commander";
 import { loadConfigFile, type AgentSkillsEvalConfig } from "./config.js";
 import { consoleReporter } from "./console-reporter.js";
 import { evaluateSkills } from "./evaluate-skills.js";
+import { evaluatePackedSkill } from "./packed-eval.js";
 import { jsonlReporter, type JsonlReporter } from "./jsonl-reporter.js";
+import { BUILTIN_CLOUD_DEFAULT, describeModel, resolveModel } from "./model-config.js";
 import { OpenAICompatibleProvider } from "./openai-compatible-provider.js";
 
 interface CliOptions {
@@ -16,6 +18,10 @@ interface CliOptions {
   judge?: string;
   baseUrl?: string;
   apiKeyEnv?: string;
+  targetEndpoint?: string;
+  judgeEndpoint?: string;
+  targetBackend?: string;
+  judgeBackend?: string;
   include?: string[];
   exclude?: string[];
   evalId?: string[];
@@ -30,10 +36,20 @@ interface CliOptions {
   reportTitle?: string;
   reportOutput?: string;
   gradingPrompt?: string;
+  evalPack?: string;
 }
 
 function list(value: string, previous: string[] = []): string[] {
   return [...previous, value];
+}
+
+function parseBackendFlag(
+  value: string | undefined,
+  flag: string
+): "local" | "cloud" | undefined {
+  if (value === undefined) return undefined;
+  if (value === "local" || value === "cloud") return value;
+  throw new Error(`${flag} must be "local" or "cloud"`);
 }
 
 function reportEnabled(report: AgentSkillsEvalConfig["report"]): boolean | undefined {
@@ -63,6 +79,10 @@ async function main(): Promise<void> {
     .option("--judge <model>", "Judge model name; defaults to --target")
     .option("--base-url <url>", "OpenAI-compatible API base URL")
     .option("--api-key-env <name>", "Environment variable containing the API key")
+    .option("--target-endpoint <name>", "Endpoint name for the target model (from config endpoints)")
+    .option("--judge-endpoint <name>", "Endpoint name for the judge model (from config endpoints)")
+    .option("--target-backend <kind>", "Target backend: local or cloud")
+    .option("--judge-backend <kind>", "Judge backend: local or cloud")
     .option("--include <glob>", "Include skill relPath glob", list, [])
     .option("--exclude <glob>", "Exclude skill relPath glob", list, [])
     .option("--eval-id <id>", "Run only eval cases with this id", list, [])
@@ -77,18 +97,18 @@ async function main(): Promise<void> {
     .option("--log-file <path>", "Write JSONL event logs to a file")
     .option("--report-title <title>", "HTML report title")
     .option("--report-output <path>", "HTML report output directory")
-    .option("--grading-prompt <path>", "File with a custom judge grading preamble");
+    .option("--grading-prompt <path>", "File with a custom judge grading preamble")
+    .option("--eval-pack <dir>", "Directory holding the skill's hand-written case file");
 
   program.parse(process.argv);
   const opts = program.opts<CliOptions>();
   const config = opts.config ? loadConfigFile(opts.config) : {};
   const root = program.args[0] !== undefined && program.args[0] !== "." ? program.args[0] : config.root ?? ".";
   const workspace = opts.workspace ?? config.workspace ?? "./agent-skills-workspace";
-  const targetModel = opts.target ?? config.target ?? "gpt-4o-mini";
+  // Cloud by default. With no config file the run lands on a hosted API, and
+  // the startup banner says so — it must never quietly use a local server.
+  const targetModel = opts.target ?? config.target ?? BUILTIN_CLOUD_DEFAULT.model;
   const judgeModel = opts.judge ?? config.judge ?? targetModel;
-  const apiKeyEnv = opts.apiKeyEnv ?? config.apiKeyEnv ?? "OPENAI_API_KEY";
-  const baseUrl = opts.baseUrl ?? config.baseUrl ?? process.env.OPENAI_BASE_URL;
-  const apiKey = process.env[apiKeyEnv];
   const include = opts.include && opts.include.length > 0 ? opts.include : config.include;
   const exclude = opts.exclude && opts.exclude.length > 0 ? opts.exclude : config.exclude;
   const evalIds = opts.evalId && opts.evalId.length > 0 ? opts.evalId : config.evalIds;
@@ -113,12 +133,66 @@ async function main(): Promise<void> {
     gradingPrompt = readFileSync(promptPath, "utf-8");
   }
 
-  if (!baseUrl) {
-    throw new Error("provide --base-url or set OPENAI_BASE_URL");
+  const evalPack = opts.evalPack ?? config.evalPack;
+
+  // A single skill folder is recognised by SKILL.md sitting directly at the
+  // root. That mode requires an external eval pack, because the whole point is
+  // that the question lives outside the skill.
+  const rootPath = path.resolve(root);
+  const isSingleSkill = existsSync(path.join(rootPath, "SKILL.md"));
+  if (isSingleSkill && !evalPack) {
+    throw new Error(
+      `检测到单个 skill 目录（${rootPath}/SKILL.md），但没给 --eval-pack。\n` +
+        "单个 skill 的题目来自外部 eval 包（含 case.yaml），请补上：--eval-pack <含 case.yaml 的目录>\n" +
+        "或者把 root 指向一个包含多个 skill 的目录，走原有的 evals.json 模式。"
+    );
   }
-  if (!apiKey) {
-    throw new Error(`environment variable ${apiKeyEnv} is not set`);
+  if (!isSingleSkill && evalPack) {
+    throw new Error(
+      `--eval-pack 只用于单个 skill 目录，但 ${rootPath} 不是 skill 目录（没有 SKILL.md）。\n` +
+        "要评多个 skill，请直接用各自的 evals.json。"
+    );
   }
+
+  // Each role resolves its own connection. The judge can sit on a hosted API
+  // while the target stays on a local server, and either can be repointed for
+  // one run without touching the config file.
+  const sharedOverrides = { baseUrl: opts.baseUrl, apiKeyEnv: opts.apiKeyEnv };
+  const resolvedTarget = resolveModel({
+    ref: targetModel,
+    config,
+    role: "target",
+    overrides: {
+      ...sharedOverrides,
+      endpoint: opts.targetEndpoint,
+      backend: parseBackendFlag(opts.targetBackend, "--target-backend"),
+    },
+  });
+  const resolvedJudge = resolveModel({
+    ref: judgeModel,
+    config,
+    role: "judge",
+    overrides: {
+      ...sharedOverrides,
+      endpoint: opts.judgeEndpoint,
+      backend: parseBackendFlag(opts.judgeBackend, "--judge-backend"),
+    },
+  });
+
+  // stderr, not stdout: which endpoint was used is diagnostics, and stdout
+  // carries the run's own output in non-pretty modes.
+  if (logFormat === "pretty") {
+    // Print the config path, not just the resolved model: with several configs
+    // in the repo, "which file did this run actually read" must be answerable
+    // from the run itself, not from shell history.
+    const configLabel = opts.config ? path.resolve(opts.config) : "(no --config, built-in defaults)";
+    process.stderr.write(
+      `config: ${configLabel}\n` +
+        `target: ${describeModel(resolvedTarget)}\n` +
+        `judge:  ${describeModel(resolvedJudge)}\n`
+    );
+  }
+
   if (layout !== "iteration" && layout !== "flat") {
     throw new Error('--layout must be "iteration" or "flat"');
   }
@@ -130,16 +204,26 @@ async function main(): Promise<void> {
   }
 
   const target = new OpenAICompatibleProvider({
-    providerName: "openai-compatible",
-    baseUrl,
-    apiKey,
-    model: targetModel,
+    providerName: resolvedTarget.providerName,
+    baseUrl: resolvedTarget.baseUrl,
+    apiKey: resolvedTarget.apiKey,
+    model: resolvedTarget.model,
+    maxTokens: resolvedTarget.maxTokens,
+    temperature: resolvedTarget.temperature,
+    extraHeaders: resolvedTarget.headers,
+    timeoutMs: resolvedTarget.timeoutMs,
+    retry: resolvedTarget.retry,
   });
   const judge = new OpenAICompatibleProvider({
-    providerName: "openai-compatible",
-    baseUrl,
-    apiKey,
-    model: judgeModel,
+    providerName: resolvedJudge.providerName,
+    baseUrl: resolvedJudge.baseUrl,
+    apiKey: resolvedJudge.apiKey,
+    model: resolvedJudge.model,
+    maxTokens: resolvedJudge.maxTokens,
+    temperature: resolvedJudge.temperature,
+    extraHeaders: resolvedJudge.headers,
+    timeoutMs: resolvedJudge.timeoutMs,
+    retry: resolvedJudge.retry,
   });
 
   let closeReporter: (() => Promise<void>) | undefined;
@@ -159,12 +243,42 @@ async function main(): Promise<void> {
   }
 
   try {
+    if (isSingleSkill && evalPack) {
+      const result = await evaluatePackedSkill({
+        skillDir: rootPath,
+        evalPackDir: evalPack,
+        workspace,
+        target: { model: resolvedTarget.model, provider: target },
+        judge: { model: resolvedJudge.model, provider: judge },
+        baseline: opts.baseline ?? config.baseline ?? false,
+        concurrency,
+        workspaceLayout: layout,
+        strict,
+        report: enabledReport,
+        reportTitle: title,
+        reportOutput: output,
+        gradingPrompt,
+        targetParams: config.targetParams,
+        judgeParams: config.judgeParams,
+        onEvent,
+      });
+
+      // Progress goes to stderr so stdout stays a single parseable JSON result.
+      process.stderr.write(
+        `\n手写 case：${result.cases.count} 道（${result.cases.ids.join(", ")}），来源 ${result.evalPack.case}\n`
+      );
+
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      process.exitCode = result.evaluation.failed > 0 ? 1 : 0;
+      return;
+    }
+
     const result = await evaluateSkills({
       root,
       workspace,
       baseline: opts.baseline ?? config.baseline ?? false,
-      target: { model: targetModel, provider: target },
-      judge: { model: judgeModel, provider: judge },
+      target: { model: resolvedTarget.model, provider: target },
+      judge: { model: resolvedJudge.model, provider: judge },
       include,
       exclude,
       evalIds,

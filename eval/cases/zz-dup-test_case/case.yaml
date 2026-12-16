@@ -1,0 +1,47 @@
+# zz-dup-test_case —— zz-dup-test 的评测 case（可编辑）
+#
+# 这份文件归你维护：题面、断言、refs 都能直接改。
+# 再导入同名 skill 只会命中「复用」，不会覆盖这里。
+#
+#   skill:             这份 case 测哪个 skill
+#   static_cases[].id  这张答卷叫什么（= 答卷文件名，不是 skill 名）
+#   skill_sections     revise 的候选模块清单；不想让它动的小节，从这里删掉
+#   prompt             这一次任务怎么问（跑一次，产出一张答卷）
+#   assertions         多条判定题，全部判同一张答卷；refs 指到原文
+#
+# 预检：node eval/run-judge.mjs --skill "<skill 目录>" \
+#         --pack eval/cases/zz-dup-test_case --check-only
+# 判分：node eval/run-judge.mjs --skill "<skill 目录>" \
+#         --pack eval/cases/zz-dup-test_case --outputs eval/answers
+#       答卷放 eval/answers/<case id>.md
+
+skill: zz-dup-test
+
+static_cases:
+  - id: zz-dup-test_case
+    name: zz-dup-test 基础评测
+
+    # revise 只在这几个小节里挑一个改；删掉的不参与归因。
+    skill_sections:
+      - "SKILL.md › copy1"
+      - "SKILL.md › 一、A"
+      - "SKILL.md › 二、B"
+      - "references/a.md › a"
+
+    # 用户会原样说出口的那句话；不要写「根据 SKILL.md」这类元话语。
+    prompt: |
+      在这里写题面。
+
+    # 仅供人读，判分不读它。
+    expected_output: |
+      在这里写期望产出。
+
+    # 判分标准只有这几条。每条点名可验证锚点：章节名、表头列名、标记词、数字、产出物名称。
+    # 断言留空是故意的：写什么判什么，不预生成。填的时候 text 和 refs 一起写，
+    # refs 决定 revise 把失败归到哪一节（file 用相对 skill 根的路径）。
+    assertions: []
+    #  - text: "输出先给出「输入缺口」清单，至少 3 项，且每项标注它影响哪个模块"
+    #    refs:
+    #      - file: SKILL.md
+    #        section: copy1
+    #        quote: "把上面那一节里最相关的一句原文抄在这里"

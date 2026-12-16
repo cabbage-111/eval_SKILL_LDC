@@ -29,8 +29,14 @@ export interface AgentSkillsEval {
   prompt: string;
   expected_output?: string;
   files?: string[];
-  /** Free-form rubric assertions graded by the LLM judge. */
+  /** Assertions graded by the LLM judge. This case's only grading standard. */
   assertions?: string[];
+  /**
+   * Attribution for each assertion, index-aligned with `assertions`.
+   * `label` / `refs` never reach the judge — they are copied onto the matching
+   * `AssertionResult` so a FAIL can be traced back to a line of SKILL.md.
+   */
+  assertion_meta?: AssertionMeta[];
   /** Inference params (passthrough) for this case; merged over skill defaults. */
   params?: Record<string, unknown>;
   /** Tools available to the model for this case. Falls back to skill defaults. */
@@ -46,12 +52,6 @@ export interface SkillDefaults {
   judge?: { params?: Record<string, unknown> };
   /** Tools provided to every case in this skill unless the case overrides. */
   tools?: ToolDef[];
-  /**
-   * Cross-cutting rubric assertions applied to every case in the suite, before
-   * the case's own assertions. Use this for benchmark-wide rules such as
-   * "the answer must not invent citations" or "the answer must be in Chinese".
-   */
-  assertions?: string[];
 }
 
 export interface Skill {
@@ -64,6 +64,8 @@ export interface Skill {
   dir: string;
   skillMd: string;
   references: AttachedFile[];
+  /** Non-instructional files under `assets/` — templates, images, fixtures. */
+  assets: AttachedFile[];
   scripts: AttachedFile[];
   evals: AgentSkillsEval[];
   evalFilesDir?: string;
@@ -78,10 +80,43 @@ export interface SkillModelTarget {
   provider: Provider;
 }
 
+// ─── assertion attribution ───────────────────────────────────────────────────
+// Written once in the case file, carried untouched to `grading.json`. The point
+// is traceability: "assertion #7 failed" is not actionable, "assertion #7 failed
+// and it comes from SKILL.md › 选择工作方式" is.
+//
+// Anchors stop at the module, never at a line: line numbers shift the moment a
+// skill is reworded, which is exactly what a self-iterating loop does to it.
+// The `quote` field is what survives — it is the only anchor tied to meaning
+// rather than position.
+
+export interface AssertionRef {
+  /** Path inside the skill, e.g. `SKILL.md` or `references/goal-judgments.md`. */
+  file: string;
+  /** Heading the rule sits under — a `##` (or `###`) title, copied verbatim. */
+  section?: string;
+  /** The sentence the assertion was derived from. Survives re-wording of the assertion. */
+  quote?: string;
+}
+
+export interface AssertionMeta {
+  /** Stable key for this assertion. Optional today; makes cross-run diffing exact. */
+  id?: string;
+  /** Short human name, e.g. `原目标原文与确认状态保真`. */
+  label?: string;
+  refs?: AssertionRef[];
+}
+
 export interface AssertionResult {
   text: string;
   passed: boolean;
   evidence: string;
+  /** Copied from `assertion_meta[i].id` when the case declares one. */
+  id?: string;
+  /** Copied from `assertion_meta[i].label`. */
+  label?: string;
+  /** Copied from `assertion_meta[i].refs` — where the rule lives in the skill. */
+  refs?: AssertionRef[];
 }
 
 export interface GradingJson {

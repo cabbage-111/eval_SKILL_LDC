@@ -82,6 +82,12 @@ function renderSkillSystemMessage(skill: Skill): string {
     parts.push(`</references>`);
   }
 
+  if (skill.assets.length > 0) {
+    parts.push(`<assets>`);
+    for (const asset of skill.assets) parts.push(attachedFileXml("asset", asset));
+    parts.push(`</assets>`);
+  }
+
   if (skill.scripts.length > 0) {
     parts.push(`<scripts>`);
     for (const script of skill.scripts) parts.push(attachedFileXml("script", script));
@@ -155,20 +161,14 @@ function mergeParams(
 }
 
 /**
- * Skill-level `defaults.assertions` are cross-cutting rules that apply to every
- * case. Case-level assertions keep their own order after them. Duplicates are
- * dropped so a case may restate a global rule without double-counting it.
+ * A case carries its own assertions — they are the only grading standard it
+ * has. Cases without assertions fall back to a single assertion derived from
+ * `expected_output`, so a written expectation still grades something.
  */
-function mergeAssertions(shared: string[] | undefined, own: string[]): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const text of [...(shared ?? []), ...own]) {
-    const key = text.trim();
-    if (key.length === 0 || seen.has(key)) continue;
-    seen.add(key);
-    out.push(text);
-  }
-  return out;
+function caseAssertionsOf(evalCase: AgentSkillsEval): string[] {
+  if (evalCase.assertions && evalCase.assertions.length > 0) return evalCase.assertions;
+  if (evalCase.expected_output) return [`The output satisfies this expected output: ${evalCase.expected_output}`];
+  return [];
 }
 
 function timingFrom(result: ProviderResult): { total_tokens: number; duration_ms: number } {
@@ -235,21 +235,23 @@ export async function runEval(args: RunEvalArgs): Promise<RunEvalResult> {
     });
     const rawOutput = completion.error ? `ERROR: ${completion.error}` : completion.output;
     const toolCalls = completion.toolCalls;
-    const caseAssertions =
-      args.eval.assertions && args.eval.assertions.length > 0
-        ? args.eval.assertions
-        : args.eval.expected_output
-          ? [`The output satisfies this expected output: ${args.eval.expected_output}`]
-          : [];
-    const assertions = mergeAssertions(args.skill.defaults?.assertions, caseAssertions);
+    const assertions = caseAssertionsOf(args.eval);
     const { grading, judgePrompt } = await gradeOutputs({
       modelOutput: rawOutput,
       assertions,
+      // Only meaningful when the case declares it; when `assertions` fell back
+      // to `expected_output` the list length differs, so drop the meta rather
+      // than attach it to the wrong rule.
+      assertionMeta:
+        args.eval.assertion_meta && args.eval.assertion_meta.length === assertions.length
+          ? args.eval.assertion_meta
+          : undefined,
       toolCalls,
       toolAssertions: args.eval.tool_assertions,
       judge: args.judge,
       judgeParams: effectiveJudgeParams,
       gradingPrompt: args.gradingPrompt,
+      casePrompt: args.eval.prompt,
     });
     const timing = timingFrom(completion);
     writeRunArtifacts(

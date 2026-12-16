@@ -1,0 +1,4 @@
+interface:
+  display_name: "课程架构设计"
+  short_description: "把学习目标落成按 training matrix 版式填写的讲师内容大纲：模块、分层授课要点、方法与时长"
+  default_prompt: "请使用 $course-architecture-design，根据学习目标、学员画像与课程资料，设计课程主线与模块，并按 training matrix 格式交付逐行可备课的讲师内容大纲及内容开发交接附录。"

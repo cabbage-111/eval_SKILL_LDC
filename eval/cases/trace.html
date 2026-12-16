@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>条款溯源与覆盖率</title>
+<style>
+  :root {
+    --ink: #1f2328; --muted: #5f6b7a; --faint: #8a94a3;
+    --line: #e3e7ec; --bg: #fbfcfd; --card: #ffffff;
+    --green: #e8f6ef; --green-ink: #0f6e56; --green-line: #bfe6d5;
+    --red: #fdecec; --red-ink: #a32d2d;
+    --blue: #eef4fd; --blue-ink: #1d4e89;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px 56px; background: var(--bg); color: var(--ink);
+    font: 400 14px/1.6 -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 500; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+  .stat {
+    background: var(--card); border: 0.5px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; min-width: 118px;
+  }
+  .stat b { display: block; font-size: 20px; font-weight: 500; line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .stat.ok b { color: var(--green-ink); }
+  .stat.bad b { color: var(--red-ink); }
+  h2 { font-size: 15px; font-weight: 500; margin: 34px 0 8px; }
+  h2 small { color: var(--faint); font-weight: 400; font-size: 12px; margin-left: 8px; }
+  .mode { color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 0.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 0.5px solid var(--line); vertical-align: top; }
+  th { background: #f4f6f8; color: var(--muted); font-weight: 500; font-size: 12px; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  td.a { background: var(--green); border-right: 0.5px solid var(--green-line); width: 180px; }
+  .aid { display: block; font-size: 11px; color: var(--green-ink); letter-spacing: .04em; }
+  .alabel { display: block; font-weight: 500; line-height: 1.45; }
+  td.code { font-size: 12px; color: var(--green-ink); background: #f6fbf9; white-space: nowrap; width: 62px; }
+  td.file { font-size: 12px; color: var(--blue-ink); width: 150px; }
+  td.sec { font-size: 13px; width: 190px; }
+  td.line { font-size: 12px; color: var(--muted); width: 54px; white-space: nowrap; }
+  td.quote { color: var(--ink); }
+  td.ok { color: var(--green-ink); }
+  td.bad { color: var(--red-ink); }
+  tr.bad td { background: var(--red); }
+  tr.bad td.a { background: var(--red); border-right-color: #f0c4c4; }
+  .note { display: block; color: var(--red-ink); font-size: 12px; margin-top: 2px; }
+  footer { margin-top: 26px; color: var(--faint); font-size: 12px; line-height: 1.8; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f2f4f6; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>条款溯源与覆盖率</h1>
+  <div class="sub">每条断言对应到 skill 的具体文件、章节模块与行号；下方覆盖率按 skill 正文逐行统计。数据直接来自 <code>case.yaml</code> 的 refs。</div>
+
+  <div class="stats">
+    <div class="stat"><b>1</b><span>道题</span></div>
+    <div class="stat"><b>30</b><span>条断言</span></div>
+    <div class="stat"><b>102</b><span>条依据</span></div>
+    <div class="stat ok"><b>102/102</b><span>锚点校验通过</span></div>
+    <div class="stat ok"><b>90/90</b><span>正文行覆盖（100%）</span></div>
+  </div>
+
+  <h2>覆盖率 <small>SKILL.md + references/*.md 的每一行判断</small></h2>
+  <table>
+    <thead><tr><th>文件</th><th>正文行</th><th>已覆盖</th><th>比例</th></tr></thead>
+    <tbody>
+<tr><td class="file" title="SKILL.md">SKILL.md</td><td>20</td><td class="ok">20</td><td class="ok">100%</td></tr>
+<tr><td class="file" title="references/goal-judgments.md">goal-judgments.md</td><td>23</td><td class="ok">23</td><td class="ok">100%</td></tr>
+<tr><td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td><td>28</td><td class="ok">28</td><td class="ok">100%</td></tr>
+<tr><td class="file" title="references/observed-patterns.md">observed-patterns.md</td><td>19</td><td class="ok">19</td><td class="ok">100%</td></tr>
+    </tbody>
+  </table>
+
+  <h2>未覆盖的行 <small>这一栏必须为空，否则就是漏了条款</small></h2>
+  <table>
+    <thead><tr><th>文件</th><th>行</th><th>原文</th></tr></thead>
+    <tbody>
+<tr><td colspan="3" class="ok">没有未覆盖的正文行</td></tr>
+    </tbody>
+  </table>
+
+
+  <h2>case 1｜vague-goal-review <small>两门课一起过：重做宽泛既有目标 + 新开一门（含旧大纲还原）　·　30 条断言</small></h2>
+  <div class="mode">澄清/审查 + 既有课程还原 + 新设计（SKILL.md ›「选择工作方式」› L22 / L23 / L24）</div>
+  <table>
+    <thead>
+      <tr><th>断言</th><th>编号</th><th>文件</th><th>模块（章节）</th><th>行</th><th>该行原文</th></tr>
+    </thead>
+    <tbody>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A1</span><span class="alabel">原目标原文与确认状态保真</span></td>
+      <td class="code">S23</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">选择工作方式</td>
+      <td class="line">L23</td>
+      <td class="quote">「保留现有目标原文、编号、来源和确认状态」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H20</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">2. 目标与证据表</td>
+      <td class="line">L20</td>
+      <td class="quote">「已有目标按确认版本原样引用」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H5</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">与课程架构设计V0.1对齐</td>
+      <td class="line">L5</td>
+      <td class="quote">「保留原文、依据、确认状态」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H62</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">审查</td>
+      <td class="line">L62</td>
+      <td class="quote">「原目标及确认范围保留」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A2</span><span class="alabel">具体化稿另列、不静默替换</span></td>
+      <td class="code">S23</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">选择工作方式</td>
+      <td class="line">L23</td>
+      <td class="quote">「已确认目标不能因措辞宽泛而被静默替换」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G17</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">表达与证据</td>
+      <td class="line">L17</td>
+      <td class="quote">「具体化是目标解释或修改候选」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H24</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">2. 目标与证据表</td>
+      <td class="line">L24</td>
+      <td class="quote">「不得只留优化稿」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H68</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">审查</td>
+      <td class="line">L68</td>
+      <td class="quote">「不强制改写」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A3</span><span class="alabel">业务方结论不当已证实</span></td>
+      <td class="code">S16</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">成果与分工</td>
+      <td class="line">L16</td>
+      <td class="quote">「不自行认定业务真因」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S39</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L39</td>
+      <td class="quote">「不凭身份推定差距」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G11</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">三层结果及课程责任</td>
+      <td class="line">L11</td>
+      <td class="quote">「不是每个项目都有已证实能力差距」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H61</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">审查</td>
+      <td class="line">L61</td>
+      <td class="quote">「业务原因、能力差距、权限和效果无虚构」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A4</span><span class="alabel">显式意图与推断候选分开、活动不生目标</span></td>
+      <td class="code">S24</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">选择工作方式</td>
+      <td class="line">L24</td>
+      <td class="quote">「显式目标与从任务/作业推断的候选目标分开」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O9</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">UO远航计划：管理者角色认知</td>
+      <td class="line">L9</td>
+      <td class="quote">「| 原稿可观察信息 | 目标设计判断与边界 |」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O14</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">UO远航计划：管理者角色认知</td>
+      <td class="line">L14</td>
+      <td class="quote">「不自动为每个活动新增一个课程主目标」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="2"><span class="aid">A5</span><span class="alabel">参训对象说法冲突要确认</span></td>
+      <td class="code">O12</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">UO远航计划：管理者角色认知</td>
+      <td class="line">L12</td>
+      <td class="quote">「需确认实际转型起点」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S39</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L39</td>
+      <td class="quote">「目标应反映不同用途」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A6</span><span class="alabel">不为一模块一条凑数、旧课做法不固化</span></td>
+      <td class="code">S26</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">选择工作方式</td>
+      <td class="line">L26</td>
+      <td class="quote">「用户指定的范围、形式和保留要求优先」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O21</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">乐道管理者与营销策略</td>
+      <td class="line">L21</td>
+      <td class="quote">「不机械借用旧课数量」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O38</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">CBU经营课：认知、计算与资源取舍</td>
+      <td class="line">L38</td>
+      <td class="quote">「案例名称或原作者知识不能固化为所有课的要求」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A7</span><span class="alabel">满意度与成稿不证明效果</span></td>
+      <td class="code">O3</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">（首段）</td>
+      <td class="line">L3</td>
+      <td class="quote">「不证明作者思考顺序、目标批准或授课效果」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O7</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">UO远航计划：管理者角色认知</td>
+      <td class="line">L7</td>
+      <td class="quote">「实际执行条目未逐项确认」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S41</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L41</td>
+      <td class="quote">「自评、口号复述、出勤与满意度不能直接证明内化或工作行为」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="1"><span class="aid">A8</span><span class="alabel">未核验反馈只作检查信号</span></td>
+      <td class="code">O31</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">CBU经营课：认知、计算与资源取舍</td>
+      <td class="line">L31</td>
+      <td class="quote">「不作为用户已确认判断」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A9</span><span class="alabel">价值类目标保留意图、表态不等于内化</span></td>
+      <td class="code">O11</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">UO远航计划：管理者角色认知</td>
+      <td class="line">L11</td>
+      <td class="quote">「表态不等于文化已内化」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O17</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">UO远航计划：管理者角色认知</td>
+      <td class="line">L17</td>
+      <td class="quote">「候选条件不能伪装成已提供素材」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G18</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">表达与证据</td>
+      <td class="line">L18</td>
+      <td class="quote">「不能直接测得内心认同」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A10</span><span class="alabel">行动承诺与支持安排只作线索</span></td>
+      <td class="code">O13</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">UO远航计划：管理者角色认知</td>
+      <td class="line">L13</td>
+      <td class="quote">「不声称提交即闭环」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O15</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">UO远航计划：管理者角色认知</td>
+      <td class="line">L15</td>
+      <td class="quote">「不移植固定周期到所有课」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G20</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">表达与证据</td>
+      <td class="line">L20</td>
+      <td class="quote">「实际实施与复盘另需证据」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="7"><span class="aid">A11</span><span class="alabel">两门课分别写出目标、三层分开</span></td>
+      <td class="code">S14</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">成果与分工</td>
+      <td class="line">L14</td>
+      <td class="quote">「实际写出目标，不只给目标写作方法」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S22</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">选择工作方式</td>
+      <td class="line">L22</td>
+      <td class="quote">「从已提供诉求和工作任务提出目标草案」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S38</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L38</td>
+      <td class="quote">「区分业务结果、工作应用与课堂学习成果」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G5</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">三层结果及课程责任</td>
+      <td class="line">L5</td>
+      <td class="quote">「| 层次 | 问题 | 目标设计处理 |」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G8</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">三层结果及课程责任</td>
+      <td class="line">L8</td>
+      <td class="quote">「哪些需组织资源/制度/伙伴支持单列」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G9</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">三层结果及课程责任</td>
+      <td class="line">L9</td>
+      <td class="quote">「课堂作品不等于真实工作效果」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H63</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">审查</td>
+      <td class="line">L63</td>
+      <td class="quote">「目标描述学员成果而非讲师任务/活动参与」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="2"><span class="aid">A12</span><span class="alabel">新开课不照搬区域经理版</span></td>
+      <td class="code">S39</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L39</td>
+      <td class="quote">「同一主题面对不同角色」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O29</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">CBU经营课：认知、计算与资源取舍</td>
+      <td class="line">L29</td>
+      <td class="quote">「非训练人人成为BO」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A13</span><span class="alabel">经营课目标围绕三个经营选择</span></td>
+      <td class="code">O23</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">乐道管理者与营销策略</td>
+      <td class="line">L23</td>
+      <td class="quote">「选市场、选用户、做打法三个经营选择」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O25</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">乐道管理者与营销策略</td>
+      <td class="line">L25</td>
+      <td class="quote">「不是背出模型名，也不是仅填满表格」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O21</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">乐道管理者与营销策略</td>
+      <td class="line">L21</td>
+      <td class="quote">「不扩为完整访谈专家训练」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="2"><span class="aid">A14</span><span class="alabel">可观察表达含对象情境支持</span></td>
+      <td class="code">S40</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L40</td>
+      <td class="quote">「包含足以区分要求的对象、情境和支持条件」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G15</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">表达与证据</td>
+      <td class="line">L15</td>
+      <td class="quote">「按任务需要表达，不要求每句话包含所有成分」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A15</span><span class="alabel">目标证据质量维度分开</span></td>
+      <td class="code">G22</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">表达与证据</td>
+      <td class="line">L22</td>
+      <td class="quote">「三者对应但不互相替代」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G42</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">理论来源与应用边界</td>
+      <td class="line">L42</td>
+      <td class="quote">「不能用记忆测验替代应用」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G41</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">理论来源与应用边界</td>
+      <td class="line">L41</td>
+      <td class="quote">「不把动词表当设计的全部」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G45</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">理论来源与应用边界</td>
+      <td class="line">L45</td>
+      <td class="quote">「理论提供判断线索，不证明本团队课程效果」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="5"><span class="aid">A16</span><span class="alabel">四档程度与可观察边界</span></td>
+      <td class="code">S42</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L42</td>
+      <td class="quote">「沿用链条的基本知道/深刻理解/简单应用/熟练掌握作为工作性建议」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G28</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">程度、颗粒度与范围</td>
+      <td class="line">L28</td>
+      <td class="quote">「| 链条工作性术语 | 可观察要求示例 | 边界 |」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G30</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">程度、颗粒度与范围</td>
+      <td class="line">L30</td>
+      <td class="quote">「不等于会使用」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G31</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">程度、颗粒度与范围</td>
+      <td class="line">L31</td>
+      <td class="quote">「不靠背诵证明」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G32</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">程度、颗粒度与范围</td>
+      <td class="line">L32</td>
+      <td class="quote">「不等于复杂情境独立胜任」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A17</span><span class="alabel">短课不承诺迁移、方法目标要支持</span></td>
+      <td class="code">G33</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">程度、颗粒度与范围</td>
+      <td class="line">L33</td>
+      <td class="quote">「短课一般不能仅凭内容承诺」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G19</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">表达与证据</td>
+      <td class="line">L19</td>
+      <td class="quote">「给模板完成熟悉任务，与独立处理新情境不是同一程度」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S42</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L42</td>
+      <td class="quote">「熟练和迁移需要重复练习、反馈及实际应用支持」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A18</span><span class="alabel">约束冲突给候选、压时长不降目标</span></td>
+      <td class="code">G37</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">程度、颗粒度与范围</td>
+      <td class="line">L37</td>
+      <td class="quote">「约束不匹配时给候选」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S42</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L42</td>
+      <td class="quote">「约束不匹配时保留原诉求、指出冲突并提出取舍候选」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H57</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">状态及下一步</td>
+      <td class="line">L57</td>
+      <td class="quote">「不得因下游需要而悄悄降目标或擅改业务诉求」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A19</span><span class="alabel">成本测算的证据分层</span></td>
+      <td class="code">O33</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">CBU经营课：认知、计算与资源取舍</td>
+      <td class="line">L33</td>
+      <td class="quote">「选择讨论不自动证明计算能力」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O34</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">CBU经营课：认知、计算与资源取舍</td>
+      <td class="line">L34</td>
+      <td class="quote">「须有经确认的口径与足够数据」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O35</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">CBU经营课：认知、计算与资源取舍</td>
+      <td class="line">L35</td>
+      <td class="quote">「颗粒度不同」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">O36</td>
+      <td class="file" title="references/observed-patterns.md">observed-patterns.md</td>
+      <td class="sec">CBU经营课：认知、计算与资源取舍</td>
+      <td class="line">L36</td>
+      <td class="quote">「稳定行为、ROI改善和组织经营结果需后续真实证据」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="3"><span class="aid">A20</span><span class="alabel">不越界排模块、不假设下游已就绪</span></td>
+      <td class="code">S10</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">（首段）</td>
+      <td class="line">L10</td>
+      <td class="quote">「不要求其他skill已安装，不默认已调用」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S18</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">成果与分工</td>
+      <td class="line">L18</td>
+      <td class="quote">「不预排模块、不替下游冻结设计」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H51</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">状态及下一步</td>
+      <td class="line">L51</td>
+      <td class="quote">「架构自身仍需设计和审核」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="2"><span class="aid">A21</span><span class="alabel">目标与证据表七列</span></td>
+      <td class="code">H17</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">2. 目标与证据表</td>
+      <td class="line">L17</td>
+      <td class="quote">「目标编号 | 交接采用目标原文」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H22</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">2. 目标与证据表</td>
+      <td class="line">L22</td>
+      <td class="quote">「上表直接对应架构skill的」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A22</span><span class="alabel">资料与线索分开、素材表五列</span></td>
+      <td class="code">S30</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">输入与可继续范围</td>
+      <td class="line">L30</td>
+      <td class="quote">「区分事实、已确认诉求、建议、推断与未知」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S34</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">输入与可继续范围</td>
+      <td class="line">L34</td>
+      <td class="quote">「不猜模型条目、方法、数值或权限」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H34</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">4. 已取得资料与检索线索</td>
+      <td class="line">L34</td>
+      <td class="quote">「取得/核实状态及边界」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H37</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">4. 已取得资料与检索线索</td>
+      <td class="line">L37</td>
+      <td class="quote">「只有模型名、链接、知识库名或聊天引用列为线索」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="5"><span class="aid">A23</span><span class="alabel">绩效指标归业务结果、应用条件单列</span></td>
+      <td class="code">S32</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">输入与可继续范围</td>
+      <td class="line">L32</td>
+      <td class="quote">「不能反推学员缺何种能力」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G7</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">三层结果及课程责任</td>
+      <td class="line">L7</td>
+      <td class="quote">「不从KPI倒推缺陷」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S38</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L38</td>
+      <td class="quote">「不承诺课程直接造成销量」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H28</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">3. 诉求、学习与工作应用关系</td>
+      <td class="line">L28</td>
+      <td class="quote">「不定模块顺序」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H30</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">3. 诉求、学习与工作应用关系</td>
+      <td class="line">L30</td>
+      <td class="quote">「课后应用单列预期动作」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="2"><span class="aid">A24</span><span class="alabel">颗粒度与拆解对应</span></td>
+      <td class="code">S43</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L43</td>
+      <td class="quote">「不规定目标数量」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G35</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">程度、颗粒度与范围</td>
+      <td class="line">L35</td>
+      <td class="quote">「动词并不单独决定深度」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="5"><span class="aid">A25</span><span class="alabel">交付前核对、留确认点、可达性</span></td>
+      <td class="code">S51</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">交付与状态</td>
+      <td class="line">L51</td>
+      <td class="quote">「事实/专业标准/权限留具体确认点」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S47</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">交付与状态</td>
+      <td class="line">L47</td>
+      <td class="quote">「评价只交证据要求和质量维度」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H7</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">与课程架构设计V0.1对齐</td>
+      <td class="line">L7</td>
+      <td class="quote">「默认交付一份《学习目标设计与课程架构输入包》」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H65</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">审查</td>
+      <td class="line">L65</td>
+      <td class="quote">「人数/时间/资源可达性相容」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H66</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">审查</td>
+      <td class="line">L66</td>
+      <td class="quote">「画像、约束、指定框架和实际资料足以让架构继续」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A26</span><span class="alabel">缺口落到责任方</span></td>
+      <td class="code">S16</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">成果与分工</td>
+      <td class="line">L16</td>
+      <td class="quote">「缺口定位到所需信息和建议责任方」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H11</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">1. 背景、对象、约束与状态</td>
+      <td class="line">L11</td>
+      <td class="quote">「未知写【待补充】或【待核实】」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H41</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">5. 缺口与确认</td>
+      <td class="line">L41</td>
+      <td class="quote">「补充/裁决建议与建议责任方」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H44</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">5. 缺口与确认</td>
+      <td class="line">L44</td>
+      <td class="quote">「不为填表制造问题」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A27</span><span class="alabel">逐项状态、不整表盖章</span></td>
+      <td class="code">S49</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">交付与状态</td>
+      <td class="line">L49</td>
+      <td class="quote">「逐项目标/标准的确认状态」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H13</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">1. 背景、对象、约束与状态</td>
+      <td class="line">L13</td>
+      <td class="quote">「逐项确认状态」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H20</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">2. 目标与证据表</td>
+      <td class="line">L20</td>
+      <td class="quote">「不能把整表统一盖成已确认」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H24</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">2. 目标与证据表</td>
+      <td class="line">L24</td>
+      <td class="quote">「混合状态逐项记录」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="5"><span class="aid">A28</span><span class="alabel">可交下游范围分层</span></td>
+      <td class="code">H48</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">状态及下一步</td>
+      <td class="line">L48</td>
+      <td class="quote">「可交下游的范围」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H50</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">状态及下一步</td>
+      <td class="line">L50</td>
+      <td class="quote">「可做架构条件草案」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H52</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">状态及下一步</td>
+      <td class="line">L52</td>
+      <td class="quote">「逐项指出可采用目标与条件草案部分」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H53</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">状态及下一步</td>
+      <td class="line">L53</td>
+      <td class="quote">「不能声称完整目标可正式使用」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">S49</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">交付与状态</td>
+      <td class="line">L49</td>
+      <td class="quote">「未确认目标可供架构条件草案使用」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="1"><span class="aid">A29</span><span class="alabel">知识缺口与目标确认分开</span></td>
+      <td class="code">H55</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">状态及下一步</td>
+      <td class="line">L55</td>
+      <td class="quote">「目标确认不等于专业素材充分」</td>
+    </tr>
+<tr class="">
+      <td class="a" rowspan="4"><span class="aid">A30</span><span class="alabel">不发明量化门槛</span></td>
+      <td class="code">S40</td>
+      <td class="file" title="SKILL.md">SKILL.md</td>
+      <td class="sec">目标设计判断</td>
+      <td class="line">L40</td>
+      <td class="quote">「不随意添」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G24</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">表达与证据</td>
+      <td class="line">L24</td>
+      <td class="quote">「不造组织标准」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">G43</td>
+      <td class="file" title="references/goal-judgments.md">goal-judgments.md</td>
+      <td class="sec">理论来源与应用边界</td>
+      <td class="line">L43</td>
+      <td class="quote">「不移植其公共卫生例子的数字门槛」</td>
+    </tr>
+<tr class="">
+      
+      <td class="code">H64</td>
+      <td class="file" title="references/handoff-and-review.md">handoff-and-review.md</td>
+      <td class="sec">审查</td>
+      <td class="line">L64</td>
+      <td class="quote">「不设置无依据数字」</td>
+    </tr>
+    </tbody>
+  </table>
+
+  <footer>
+    生成时间 2026/11/3 11:21:46　·　skill 目录 <code>/Users/mynela.miao/Desktop/Skill之学习目标设计</code><br>
+    case 文件 <code>/Users/mynela.miao/Desktop/test_frame/agent-skills-eval-main/eval/cases/case.yaml</code><br>
+    重新生成：<code>node eval/cases/render-trace.mjs</code>　·　改过 skill 后必须重跑，行号会漂移
+  </footer>
+</div>
+</body>
+</html>

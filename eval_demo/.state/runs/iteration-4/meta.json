@@ -1,0 +1,11 @@
+{
+  "name": "basic-skill",
+  "slug": "basic-skill",
+  "relPath": "",
+  "target": "external-model",
+  "judge": "qwen2.5:7b-instruct",
+  "modes": [
+    "with_skill"
+  ],
+  "generated_at": "2026-11-09T08:15:13.925Z"
+}
