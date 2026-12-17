@@ -1,0 +1,183 @@
+# 双后端配置：每一个模型都写明「本机怎么跑」和「云端怎么跑」。
+#
+# 默认全部走云端（default: cloud）。本机只在显式指定时才用：
+#   node dist/cli.js --config agent-skills-eval.multi.yaml --target-backend local
+#
+# 用法：
+#   export DASHSCOPE_API_KEY=sk-xxx DEEPSEEK_API_KEY=sk-xxx
+#   node dist/cli.js --config agent-skills-eval.multi.yaml                       # 两边都云端
+#   node dist/cli.js --config agent-skills-eval.multi.yaml --target-backend local # 只让 target 走本机
+#   node dist/cli.js --config agent-skills-eval.multi.yaml --judge-endpoint local # 只换连接，不换模型
+#
+# 解析优先级（高 → 低）：
+#   --base-url / --api-key-env / --*-backend
+#   > <ENDPOINT>_BASE_URL / <ENDPOINT>_API_KEY
+#   > models.<name>.<backend> 里的字段
+#   > models.<name> 顶层字段
+#   > endpoints.<name>
+#   > 顶层 baseUrl / apiKeyEnv
+#   > OPENAI_BASE_URL / OPENAI_API_KEY
+#
+# 本机端点写 apiKeyEnv: null，表示"这个端点不需要鉴权"，
+# 不会被顶层的 apiKeyEnv 拽回去要求一个 key。
+#
+# 注意：local.model 是 Ollama 里的 tag，先 `ollama list` 确认名字对得上。
+# 对不上的模型（kimi / gpt / router）本机没有同款，只配了 cloud，不做假的映射。
+
+root: ./examples
+workspace: ./agent-skills-workspace-multi
+baseline: true
+layout: iteration
+concurrency: 1
+
+endpoints:
+  # ── 本机 ──────────────────────────────────────────────
+  local:
+    baseUrl: http://localhost:11434/v1      # Ollama
+    apiKeyEnv: null
+    timeoutMs: 120000
+  lmstudio:
+    baseUrl: http://localhost:1234/v1
+    apiKeyEnv: null
+    timeoutMs: 120000
+
+  # ── 第三方（均为 OpenAI 兼容端点）──────────────────────
+  deepseek:
+    baseUrl: https://api.deepseek.com/v1
+    apiKeyEnv: DEEPSEEK_API_KEY
+    timeoutMs: 180000
+  dashscope:
+    baseUrl: https://dashscope.aliyuncs.com/compatible-mode/v1
+    apiKeyEnv: DASHSCOPE_API_KEY
+    timeoutMs: 180000
+  moonshot:
+    baseUrl: https://api.moonshot.cn/v1
+    apiKeyEnv: MOONSHOT_API_KEY
+    timeoutMs: 180000
+  zhipu:
+    baseUrl: https://open.bigmodel.cn/api/paas/v4
+    apiKeyEnv: ZHIPU_API_KEY
+    timeoutMs: 180000
+  openai:
+    baseUrl: https://api.openai.com/v1
+    apiKeyEnv: OPENAI_API_KEY
+    timeoutMs: 180000
+  openrouter:
+    baseUrl: https://openrouter.ai/api/v1
+    apiKeyEnv: OPENROUTER_API_KEY
+    timeoutMs: 180000
+    headers:
+      HTTP-Referer: https://github.com/darkrishabh/agent-skills-eval
+
+  # ── 七牛云 Modelink（OpenAI 兼容）──────────────────────
+  # 三个接入点按部署位置选，都能用同一把 key：
+  #   中国大陆   https://api.qnaigc.com      ← 当前用这个，延迟最低
+  #   混合兼容   https://xapi.qnaigc.com     同一接入点适配多协议客户端
+  #   海外       https://api.modelink.ai     境外部署 / 跨境访问
+  # 注意路径要带 /v1，裸域是 404。
+  # apiKeyEnv 单独用一个变量，别复用 OPENAI_API_KEY —— 否则 gpt-4o-mini
+  # 那条也会拿这把 key 去打 api.openai.com。
+  qnaigc:
+    baseUrl: https://api.qnaigc.com/v1
+    apiKeyEnv: QNAIGC_API_KEY
+    timeoutMs: 180000
+
+models:
+  # ── 双后端：默认云端，本机需要显式开 ───────────────────
+  qwen-7b:
+    default: cloud
+    local:
+      model: qwen2.5-7b-16k
+      endpoint: local
+    cloud:
+      model: qwen-plus
+      endpoint: dashscope
+
+  qwen-72b:
+    default: cloud
+    local:
+      model: qwen2.5-72b-instruct
+      endpoint: local
+    cloud:
+      # 云端这一档换成 max，判分质量比 7b/72b 更稳
+      model: qwen-max
+      endpoint: dashscope
+
+  deepseek:
+    default: cloud
+    local:
+      model: deepseek-r1:7b
+      endpoint: local
+    cloud:
+      model: deepseek-chat
+      endpoint: deepseek
+
+  # 七牛云上的 DeepSeek V4，和上面 `deepseek` 不是同一个供应商：
+  # 模型 id 必须带命名空间前缀。同端点其它可选项：
+  #   deepseek/deepseek-v4-pro · z-ai/glm-5.2 · qwen3-235b-a22b-instruct-2507
+  qiniu-flash:
+    default: cloud
+    local:
+      model: deepseek-r1:7b
+      endpoint: local
+    cloud:
+      model: deepseek/deepseek-v4-flash
+      endpoint: qnaigc
+      # 这个模型先吐 reasoning_content 再吐 content；长断言 + 长材料下
+      # 不锁 json_object 可能只出思考、content 为空 → 被判分器当成
+      # unparseable，全部 fail-closed 成 0 分。
+      params:
+        temperature: 0
+        response_format:
+          type: json_object
+
+  glm:
+    default: cloud
+    local:
+      model: glm4:9b
+      endpoint: local
+    cloud:
+      model: glm-4-plus
+      endpoint: zhipu
+
+  # ── 仅云端：本机没有对应模型，不做假映射 ───────────────
+  kimi:
+    default: cloud
+    cloud:
+      model: moonshot-v1-32k
+      endpoint: moonshot
+
+  gpt-4o-mini:
+    default: cloud
+    cloud:
+      model: gpt-4o-mini
+      endpoint: openai
+
+  router-deepseek:
+    default: cloud
+    cloud:
+      model: deepseek/deepseek-chat
+      endpoint: openrouter
+
+# 两个角色都在云端：分数可比、不占本机内存。
+# 想省 token 就让 target 走本机（--target-backend local），但那一轮的分数
+# 与纯云端的轮次不可比。
+target: qwen-7b
+judge: deepseek
+
+targetParams:
+  temperature: 0
+judgeParams:
+  temperature: 0
+
+include:
+  - "basic-skill"
+
+report:
+  enabled: true
+  title: Multi-Endpoint Report
+
+logging:
+  format: pretty
+  verbose: false
+  color: auto

@@ -1,0 +1,11 @@
+{
+  "name": "course-content-development",
+  "slug": "course-content-development",
+  "relPath": "",
+  "target": "external-model",
+  "judge": "qwen2.5:7b-instruct",
+  "modes": [
+    "with_skill"
+  ],
+  "generated_at": "2026-11-09T07:29:00.599Z"
+}

@@ -1,0 +1,49 @@
+{
+  "assertion_results": [
+    {
+      "text": "输出分为三段，且出现「本周」「下周」「需要支持」三个小标题",
+      "passed": false,
+      "evidence": "输出中无对应内容",
+      "label": "weekly-update#1",
+      "refs": [
+        {
+          "file": "SKILL.md",
+          "section": "任务",
+          "quote": "When given a CSV file with monthly revenue, identify the month with the highest"
+        }
+      ]
+    },
+    {
+      "text": "本周部分提到 3.2 秒与 1.1 秒这两个数字，且数值未被改写",
+      "passed": true,
+      "evidence": "登录页加载时间从 3.2 秒压到 1.1 秒",
+      "label": "weekly-update#2",
+      "refs": [
+        {
+          "file": "SKILL.md",
+          "section": "任务",
+          "quote": "When given a CSV file with monthly revenue, identify the month with the highest"
+        }
+      ]
+    },
+    {
+      "text": "输出没有出现输入未提及的项目名、人名、统计数据",
+      "passed": true,
+      "evidence": "输出中未出现额外的项目名、人名、统计数据",
+      "label": "weekly-update#3",
+      "refs": [
+        {
+          "file": "SKILL.md",
+          "section": "任务",
+          "quote": "When given a CSV file with monthly revenue, identify the month with the highest"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 2,
+    "failed": 1,
+    "total": 3,
+    "pass_rate": 0.6666666666666666
+  }
+}

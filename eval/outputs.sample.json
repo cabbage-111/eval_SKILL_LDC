@@ -1,0 +1,14 @@
+{
+  "_说明": "把本文件复制成 outputs.json 后按你的实际情况改。key 必须等于 case.yaml 里的 static_cases[].id。四种取值都支持，可混用。",
+  "_支持的形式": [
+    "1) 文件路径（相对本 json 所在目录）",
+    "2) 内联纯文本（路径不存在时会当文本处理）",
+    "3) { \"file\": \"路径\" }",
+    "4) { \"text\": \"纯文本\" }",
+    "5) 数组：多份文件按顺序拼接，适合一次输出多个 md 的 skill"
+  ],
+  "targetModel": "gpt-5 (web)",
+  "outputs": {
+    "full-course-draft": "answers/full-course-draft.md"
+  }
+}

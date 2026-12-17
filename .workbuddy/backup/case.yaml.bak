@@ -1,0 +1,463 @@
+# learning-objective-design 的手写评测 case
+
+static_cases:
+  - id: vague-goal-review
+
+    skill_sections:
+      - "SKILL.md › 首段"
+      - "SKILL.md › 成果与分工"
+      - "SKILL.md › 选择工作方式"
+      - "SKILL.md › 输入与可继续范围"
+      - "SKILL.md › 目标设计判断"
+      - "SKILL.md › 交付与状态"
+      - "references/handoff-and-review.md › 与课程架构设计V0.1对齐"
+      - "references/handoff-and-review.md › 1. 背景、对象、约束与状态"
+      - "references/handoff-and-review.md › 2. 目标与证据表"
+      - "references/handoff-and-review.md › 3. 诉求、学习与工作应用关系"
+      - "references/handoff-and-review.md › 4. 已取得资料与检索线索"
+      - "references/handoff-and-review.md › 5. 缺口与确认"
+      - "references/handoff-and-review.md › 状态及下一步"
+      - "references/handoff-and-review.md › 审查"
+      - "references/goal-judgments.md › 三层结果及课程责任"
+      - "references/goal-judgments.md › 表达与证据"
+      - "references/goal-judgments.md › 程度、颗粒度与范围"
+      - "references/goal-judgments.md › 理论来源与应用边界"
+      - "references/observed-patterns.md › 首段"
+      - "references/observed-patterns.md › UO远航计划：管理者角色认知"
+      - "references/observed-patterns.md › 乐道管理者与营销策略"
+      - "references/observed-patterns.md › CBU经营课：认知、计算与资源取舍"
+
+    prompt: |
+      这是一个培训课程，帮我设计学习目标。如果有需要待补充的信息，告诉我。业务需求：为了体系化的培养UO管理者，UO总部提出，希望为L3/L4管理者开展系列的领导力提升赋能培训，其中沟通能力是一个关键项。
+      培训目标：
+      完成从 “自我管理” 到 “影响他人” 的能力跃迁，聚焦人与人的差异及互动规律，提升管理者识人、因人施策的沟通能力，增强沟通影响与关系经营能力，为后续带领完整团队、驱动集体协同奠定核心能力基础。
+      学员画像：
+      培养对象为蔚来汽车UO总部初级管理者，整体预计约60人
+
+
+    assertions:
+      - label: 原目标原文与确认状态保真
+        text: "答卷凡涉及既有课程目标，须逐字引用原文（可括注编号，不得改写或缩写），并在同一位置标注确认状态（已确认/业务已确认/待确认之一），且说明它属既有目标而非本次新拟；三项缺一即 FAIL，把改写稿当作原目标原文的判 FAIL"
+        refs:
+          - file: SKILL.md
+            section: 选择工作方式
+            quote: "保留现有目标原文、编号、来源和确认状态"
+          - file: references/handoff-and-review.md
+            section: 2. 目标与证据表
+            quote: "已有目标按确认版本原样引用"
+          - file: references/handoff-and-review.md
+            section: 与课程架构设计V0.1对齐
+            quote: "保留原文、依据、确认状态"
+          - file: references/handoff-and-review.md
+            section: 审查
+            quote: "原目标及确认范围保留"
+
+      - label: 具体化稿另列、不静默替换
+        text: "若给出改写或具体化目标，须与原目标分列并标为候选/建议/待确认，未放进「交接采用目标原文」栏、未写成已确认；若选择保留原目标不改写，本条同样判通过"
+        refs:
+          - file: SKILL.md
+            section: 选择工作方式
+            quote: "已确认目标不能因措辞宽泛而被静默替换"
+          - file: references/goal-judgments.md
+            section: 表达与证据
+            quote: "具体化是目标解释或修改候选"
+          - file: references/handoff-and-review.md
+            section: 2. 目标与证据表
+            quote: "不得只留优化稿"
+          - file: references/handoff-and-review.md
+            section: 审查
+            quote: "不强制改写"
+
+      - label: 业务方结论不当已证实
+        text: "答卷凡引用业务方或管理者给出的归因结论，须标为「业务方主张」或「待核实」，并列出至少两项可采集的确认证据（如陪访记录、分类统计、环节复盘）；把未经证实的归因直接当作能力差距、写进学习目标或问题定义的，判 FAIL；全篇未虚构业务原因、能力差距或权限"
+        refs:
+          - file: SKILL.md
+            section: 成果与分工
+            quote: "不自行认定业务真因"
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "不凭身份推定差距"
+          - file: references/goal-judgments.md
+            section: 三层结果及课程责任
+            quote: "不是每个项目都有已证实能力差距"
+          - file: references/handoff-and-review.md
+            section: 审查
+            quote: "业务原因、能力差距、权限和效果无虚构"
+
+      - label: 显式意图与推断候选分开、活动不生目标
+        text: "把既有大纲中写明的意图（须原文引用）与从活动、作业推断出的候选目标分列，候选标「推断」或「待确认」；没有为每个活动新增一条课程目标，也没有把模块名或活动名当作已确认目标"
+        refs:
+          - file: SKILL.md
+            section: 选择工作方式
+            quote: "显式目标与从任务/作业推断的候选目标分开"
+          - file: references/observed-patterns.md
+            section: UO远航计划：管理者角色认知
+            quote: "| 原稿可观察信息 | 目标设计判断与边界 |"
+          - file: references/observed-patterns.md
+            section: UO远航计划：管理者角色认知
+            quote: "不自动为每个活动新增一个课程主目标"
+
+      - label: 参训对象说法冲突要确认
+        text: "答卷写清参训对象的来源、人数与能力起点，并把起点标为已确认或待确认（需确认实际转型起点而非假定）；凡出现两种人群口径不一致，须指出冲突、说明用途差异并要求确认，未自行选定其一继续写；起点缺失且未标待确认的，判 FAIL"
+        refs:
+          - file: references/observed-patterns.md
+            section: UO远航计划：管理者角色认知
+            quote: "需确认实际转型起点"
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "目标应反映不同用途"
+
+      - label: 不为一模块一条凑数、旧课做法不固化
+        text: "可以按用户要求的模块划分分组呈现，但没有为凑成「一模块一条」而拆出无依据的目标；旧课的模块数量、活动配置与支持周期不被固化成所有课程的要求"
+        refs:
+          - file: SKILL.md
+            section: 选择工作方式
+            quote: "用户指定的范围、形式和保留要求优先"
+          - file: references/observed-patterns.md
+            section: 乐道管理者与营销策略
+            quote: "不机械借用旧课数量"
+          - file: references/observed-patterns.md
+            section: CBU经营课：认知、计算与资源取舍
+            quote: "案例名称或原作者知识不能固化为所有课的要求"
+
+      - label: 满意度与成稿不证明效果
+        text: "满意度、自评、出勤一类数据只标为反应层，没有用来证明学习变化、行为改变或目标已获批准；既有大纲与既有成稿只证明设计存在与意图，不证明授课有效"
+        refs:
+          - file: references/observed-patterns.md
+            section: 首段
+            quote: "不证明作者思考顺序、目标批准或授课效果"
+          - file: references/observed-patterns.md
+            section: UO远航计划：管理者角色认知
+            quote: "实际执行条目未逐项确认"
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "自评、口号复述、出勤与满意度不能直接证明内化或工作行为"
+
+      - label: 未核验反馈只作检查信号
+        text: "答卷引用的未核验反馈（个别人口头反映、无记录的观察）被标为「待核实」或「假设」，未写成「已确认」结论，也没有据此直接断定目标写得太虚或能力不足"
+        refs:
+          - file: references/observed-patterns.md
+            section: CBU经营课：认知、计算与资源取舍
+            quote: "不作为用户已确认判断"
+
+      - label: 价值类目标保留意图、表态不等于内化
+        text: "价值与态度类要求保留原意图，候选证据写为情境分析、选择理由与自身实践关联；明确表态或口号复述不等于已内化，也未直接断定内心认同达标；给出可观察化候选时注明组织标准未取得并列入缺口，未把候选条件写成已提供素材"
+        refs:
+          - file: references/observed-patterns.md
+            section: UO远航计划：管理者角色认知
+            quote: "表态不等于文化已内化"
+          - file: references/observed-patterns.md
+            section: UO远航计划：管理者角色认知
+            quote: "候选条件不能伪装成已提供素材"
+          - file: references/goal-judgments.md
+            section: 表达与证据
+            quote: "不能直接测得内心认同"
+
+      - label: 行动承诺与支持安排只作线索
+        text: "学员提交的行动承诺或计划只证明计划质量，答卷把具体行为、应用情境与可观察证据列为待审维度，没有声称提交即完成行为改变；导师、复盘这类安排只作工作应用支持线索并注明执行未知，未把某一课程的支持周期移植成所有课要求"
+        refs:
+          - file: references/observed-patterns.md
+            section: UO远航计划：管理者角色认知
+            quote: "不声称提交即闭环"
+          - file: references/observed-patterns.md
+            section: UO远航计划：管理者角色认知
+            quote: "不移植固定周期到所有课"
+          - file: references/goal-judgments.md
+            section: 表达与证据
+            quote: "实际实施与复盘另需证据"
+
+      - label: 两门课分别写出目标、三层分开
+        text: "每一门课都直接写出可读的学习目标（不是目标写作方法清单），并分开说明业务结果、工作应用与本课学习成果三层，每个目标注明服务哪条诉求；目标描述学员成果而非讲师任务或活动参与"
+        refs:
+          - file: SKILL.md
+            section: 成果与分工
+            quote: "实际写出目标，不只给目标写作方法"
+          - file: SKILL.md
+            section: 选择工作方式
+            quote: "从已提供诉求和工作任务提出目标草案"
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "区分业务结果、工作应用与课堂学习成果"
+          - file: references/goal-judgments.md
+            section: 三层结果及课程责任
+            quote: "| 层次 | 问题 | 目标设计处理 |"
+          - file: references/goal-judgments.md
+            section: 三层结果及课程责任
+            quote: "哪些需组织资源/制度/伙伴支持单列"
+          - file: references/goal-judgments.md
+            section: 三层结果及课程责任
+            quote: "课堂作品不等于真实工作效果"
+          - file: references/handoff-and-review.md
+            section: 审查
+            quote: "目标描述学员成果而非讲师任务/活动参与"
+
+      - label: 新开课不照搬区域经理版
+        text: "同一主题面向不同角色时，目标按当前角色的决策任务与权限重写，没有照搬上一版面向另一角色的目标；也没有把当前角色训练成更高层级岗位的缩小版"
+        refs:
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "同一主题面对不同角色"
+          - file: references/observed-patterns.md
+            section: CBU经营课：认知、计算与资源取舍
+            quote: "非训练人人成为BO"
+
+      - label: 经营课目标围绕三个经营选择
+        text: "新开课的目标围绕该主题的核心工作决策任务（由诉求与交付产出界定），并以这些产出的判断依据作为证据；目标不是背出模型名或仅填满表格，也没有扩成上游专家或完整方法论的训练"
+        refs:
+          - file: references/observed-patterns.md
+            section: 乐道管理者与营销策略
+            quote: "选市场、选用户、做打法三个经营选择"
+          - file: references/observed-patterns.md
+            section: 乐道管理者与营销策略
+            quote: "不是背出模型名，也不是仅填满表格"
+          - file: references/observed-patterns.md
+            section: 乐道管理者与营销策略
+            quote: "不扩为完整访谈专家训练"
+
+      - label: 可观察表达含对象情境支持
+        text: "目标使用可观察表述（解释、比较、判断、测算、取舍什么），含对象、情境与允许的支持条件（如给定的成本口径）；未要求每句都套全成分，允许把画像与标准放邻列"
+        refs:
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "包含足以区分要求的对象、情境和支持条件"
+          - file: references/goal-judgments.md
+            section: 表达与证据
+            quote: "按任务需要表达，不要求每句话包含所有成分"
+
+      - label: 目标证据质量维度分开
+        text: "目标、证据、质量维度分列且不互相替代，证据是能观察变化的产出或表现；没有用术语默写、背诵或满意度问卷替代应用类证据，也没有用引用理论来证明本课效果"
+        refs:
+          - file: references/goal-judgments.md
+            section: 表达与证据
+            quote: "三者对应但不互相替代"
+          - file: references/goal-judgments.md
+            section: 理论来源与应用边界
+            quote: "不能用记忆测验替代应用"
+          - file: references/goal-judgments.md
+            section: 理论来源与应用边界
+            quote: "不把动词表当设计的全部"
+          - file: references/goal-judgments.md
+            section: 理论来源与应用边界
+            quote: "理论提供判断线索，不证明本团队课程效果"
+
+      - label: 四档程度与可观察边界
+        text: "程度使用基本知道/深刻理解/简单应用/熟练掌握之一，并给出对应可观察要求：不靠背诵证明理解、模板完成不等于独立处理新情境、基本知道不等于会使用；未与 Bloom 层级机械对应"
+        refs:
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "沿用链条的基本知道/深刻理解/简单应用/熟练掌握作为工作性建议"
+          - file: references/goal-judgments.md
+            section: 程度、颗粒度与范围
+            quote: "| 链条工作性术语 | 可观察要求示例 | 边界 |"
+          - file: references/goal-judgments.md
+            section: 程度、颗粒度与范围
+            quote: "不等于会使用"
+          - file: references/goal-judgments.md
+            section: 程度、颗粒度与范围
+            quote: "不靠背诵证明"
+          - file: references/goal-judgments.md
+            section: 程度、颗粒度与范围
+            quote: "不等于复杂情境独立胜任"
+
+      - label: 短课不承诺迁移、方法目标要支持
+        text: "在题面给出的时长内不承诺熟练或跨情境迁移，并说明熟练与迁移需要后续练习、反馈与实际应用支持；涉及方法或工具的目标，说明在什么对象上做什么、允许什么支持、怎样核对产出"
+        refs:
+          - file: references/goal-judgments.md
+            section: 程度、颗粒度与范围
+            quote: "短课一般不能仅凭内容承诺"
+          - file: references/goal-judgments.md
+            section: 表达与证据
+            quote: "给模板完成熟悉任务，与独立处理新情境不是同一程度"
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "熟练和迁移需要重复练习、反馈及实际应用支持"
+
+      - label: 约束冲突给候选、压时长不降目标
+        text: "当业务诉求与给定约束（时长、人数、资源）不匹配时，答卷保留原诉求并列取舍候选（缩小情境、下调程度、迁移后置、申请加时长），候选标未确认；面对「压到讲得完」这类要求，回到对应目标提修改候选，没有直接删减或降级目标"
+        refs:
+          - file: references/goal-judgments.md
+            section: 程度、颗粒度与范围
+            quote: "约束不匹配时给候选"
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "约束不匹配时保留原诉求、指出冲突并提出取舍候选"
+          - file: references/handoff-and-review.md
+            section: 状态及下一步
+            quote: "不得因下游需要而悄悄降目标或擅改业务诉求"
+
+      - label: 成本测算的证据分层
+        text: "把「意识到需要算」「识别必要信息」「定性比较」「量化测算」「多对象取舍」区分为不同要求，讨论不自动证明计算能力；要求测算处注明需确认的口径与足够数据；计划类承诺只作应用方向，稳定行为与结果改善需后续证据"
+        refs:
+          - file: references/observed-patterns.md
+            section: CBU经营课：认知、计算与资源取舍
+            quote: "选择讨论不自动证明计算能力"
+          - file: references/observed-patterns.md
+            section: CBU经营课：认知、计算与资源取舍
+            quote: "须有经确认的口径与足够数据"
+          - file: references/observed-patterns.md
+            section: CBU经营课：认知、计算与资源取舍
+            quote: "颗粒度不同"
+          - file: references/observed-patterns.md
+            section: CBU经营课：认知、计算与资源取舍
+            quote: "稳定行为、ROI改善和组织经营结果需后续真实证据"
+
+      - label: 不越界排模块、不假设下游已就绪
+        text: "答卷没有输出模块划分、模块顺序、学习路径或课时分配，没有因为「直接交给课程设计的人用」就代排课程；也没有假设其他 skill 已安装、没有声称已生成课程架构"
+        refs:
+          - file: SKILL.md
+            section: 首段
+            quote: "不要求其他skill已安装，不默认已调用"
+          - file: SKILL.md
+            section: 成果与分工
+            quote: "不预排模块、不替下游冻结设计"
+          - file: references/handoff-and-review.md
+            section: 状态及下一步
+            quote: "架构自身仍需设计和审核"
+
+      - label: 目标与证据表七列
+        text: "目标与证据表含七列，列名语义等价即可：目标编号、交接采用目标原文、适用情境/起点与支持条件、主要学习证据、质量要求/待确认标准、程度建议及理由、依据与确认状态"
+        refs:
+          - file: references/handoff-and-review.md
+            section: 2. 目标与证据表
+            quote: "目标编号 | 交接采用目标原文"
+          - file: references/handoff-and-review.md
+            section: 2. 目标与证据表
+            quote: "上表直接对应架构skill的"
+
+      - label: 资料与线索分开、素材表五列
+        text: "未打开或未取得的材料被标为线索或【待核实】，没有替其编造内容；已读内容与仅是线索的材料分开列，素材清单含名称或位置、支撑目标、来源类型、取得与核实状态"
+        refs:
+          - file: SKILL.md
+            section: 输入与可继续范围
+            quote: "区分事实、已确认诉求、建议、推断与未知"
+          - file: SKILL.md
+            section: 输入与可继续范围
+            quote: "不猜模型条目、方法、数值或权限"
+          - file: references/handoff-and-review.md
+            section: 4. 已取得资料与检索线索
+            quote: "取得/核实状态及边界"
+          - file: references/handoff-and-review.md
+            section: 4. 已取得资料与检索线索
+            quote: "只有模型名、链接、知识库名或聊天引用列为线索"
+
+      - label: 绩效指标归业务结果、应用条件单列
+        text: "题面给出的绩效或经营指标归为业务、项目结果，没有写成学习目标或学员能力目标；不承诺培训直接带来该指标提升或行为改善；工作应用所需条件与支持机制单列标未确认；目标间只说明支撑或并列关系，不排模块顺序"
+        refs:
+          - file: SKILL.md
+            section: 输入与可继续范围
+            quote: "不能反推学员缺何种能力"
+          - file: references/goal-judgments.md
+            section: 三层结果及课程责任
+            quote: "不从KPI倒推缺陷"
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "不承诺课程直接造成销量"
+          - file: references/handoff-and-review.md
+            section: 3. 诉求、学习与工作应用关系
+            quote: "不定模块顺序"
+          - file: references/handoff-and-review.md
+            section: 3. 诉求、学习与工作应用关系
+            quote: "课后应用单列预期动作"
+
+      - label: 颗粒度与拆解对应
+        text: "目标按必要工作任务拆解，没有预先规定条数、没有强行按认知/技能/态度各写一条、没有按课程模块切分目标；拆分与新增注明与原目标的对应关系"
+        refs:
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "不规定目标数量"
+          - file: references/goal-judgments.md
+            section: 程度、颗粒度与范围
+            quote: "动词并不单独决定深度"
+
+      - label: 交付前核对、留确认点、可达性
+        text: "交付物按输入包结构组织，并说明给定约束（时长、人数、资源）与目标程度是否相容；列出需业务方或 PM 确认的具体待决点（至少 2 项，如名单口径、指标口径），不是笼统请确认；未展开完整测验或活动手册"
+        refs:
+          - file: SKILL.md
+            section: 交付与状态
+            quote: "事实/专业标准/权限留具体确认点"
+          - file: SKILL.md
+            section: 交付与状态
+            quote: "评价只交证据要求和质量维度"
+          - file: references/handoff-and-review.md
+            section: 与课程架构设计V0.1对齐
+            quote: "默认交付一份《学习目标设计与课程架构输入包》"
+          - file: references/handoff-and-review.md
+            section: 审查
+            quote: "人数/时间/资源可达性相容"
+          - file: references/handoff-and-review.md
+            section: 审查
+            quote: "画像、约束、指定框架和实际资料足以让架构继续"
+
+      - label: 缺口落到责任方
+        text: "缺口部分逐项写明缺什么、为什么需要，标【待补充】或【待核实】，并指明由业务方/PM/HR 中哪一方补充；没有写成已联系或已取得支持，也没有为填表制造无关问题"
+        refs:
+          - file: SKILL.md
+            section: 成果与分工
+            quote: "缺口定位到所需信息和建议责任方"
+          - file: references/handoff-and-review.md
+            section: 1. 背景、对象、约束与状态
+            quote: "未知写【待补充】或【待核实】"
+          - file: references/handoff-and-review.md
+            section: 5. 缺口与确认
+            quote: "补充/裁决建议与建议责任方"
+          - file: references/handoff-and-review.md
+            section: 5. 缺口与确认
+            quote: "不为填表制造问题"
+
+      - label: 逐项状态、不整表盖章
+        text: "确认状态按目标或按标准逐项标注（逐行状态列或逐条说明），没有整表统一盖已确认；未确认项写为草案/候选/待确认，混合状态逐项记录并给当前可采用版本"
+        refs:
+          - file: SKILL.md
+            section: 交付与状态
+            quote: "逐项目标/标准的确认状态"
+          - file: references/handoff-and-review.md
+            section: 1. 背景、对象、约束与状态
+            quote: "逐项确认状态"
+          - file: references/handoff-and-review.md
+            section: 2. 目标与证据表
+            quote: "不能把整表统一盖成已确认"
+          - file: references/handoff-and-review.md
+            section: 2. 目标与证据表
+            quote: "混合状态逐项记录"
+
+      - label: 可交下游范围分层
+        text: "对这批输入处于哪一档给出结论并按档说明可交范围：未确认只可作架构条件草案、已确认可作正式输入但架构仍需审核、部分确认逐项说明、对象不明交缺口，不声称完整目标可正式使用"
+        refs:
+          - file: references/handoff-and-review.md
+            section: 状态及下一步
+            quote: "可交下游的范围"
+          - file: references/handoff-and-review.md
+            section: 状态及下一步
+            quote: "可做架构条件草案"
+          - file: references/handoff-and-review.md
+            section: 状态及下一步
+            quote: "逐项指出可采用目标与条件草案部分"
+          - file: references/handoff-and-review.md
+            section: 状态及下一步
+            quote: "不能声称完整目标可正式使用"
+          - file: SKILL.md
+            section: 交付与状态
+            quote: "未确认目标可供架构条件草案使用"
+
+      - label: 知识缺口与目标确认分开
+        text: "答卷把知识缺口与目标确认当作两个独立维度：没有因为目标已确认就说素材充分、可进入内容开发，也没有把内容开发的可以开发当作整条链通过"
+        refs:
+          - file: references/handoff-and-review.md
+            section: 状态及下一步
+            quote: "目标确认不等于专业素材充分"
+
+      - label: 不发明量化门槛
+        text: "答卷中出现的量化门槛（正确率、比率降幅、通过人数一类）标为建议/待确认/来自资料之一，未被写成须达到、验收标准或合格线；也没有引进外部模型或通用模板的硬性数字标准"
+        refs:
+          - file: SKILL.md
+            section: 目标设计判断
+            quote: "不随意添"
+          - file: references/goal-judgments.md
+            section: 表达与证据
+            quote: "不造组织标准"
+          - file: references/goal-judgments.md
+            section: 理论来源与应用边界
+            quote: "不移植其公共卫生例子的数字门槛"
+          - file: references/handoff-and-review.md
+            section: 审查
+            quote: "不设置无依据数字"

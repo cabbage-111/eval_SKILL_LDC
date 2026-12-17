@@ -1,0 +1,47 @@
+# LM Studio 桌面版专用配置（零 API 费用）
+#
+# 与 Ollama 版的区别：
+#   1. 端口是 1234，不是 11434
+#   2. 不需要 Modelfile —— 上下文长度在 LM Studio 加载模型时用滑块设定
+#   3. 模型 ID 必须与 /v1/models 返回的字符串完全一致（含量化后缀）
+#
+# 跑之前先执行，拿到真实的模型 ID：
+#   curl -s http://localhost:1234/v1/models | python3 -m json.tool
+#
+# 用法：
+#   export OPENAI_API_KEY=lm-studio
+#   node dist/cli.js --config agent-skills-eval.lmstudio.yaml
+
+root: ./examples
+workspace: ./agent-skills-workspace-lmstudio
+baseline: true
+
+# ↓↓↓ 把这两个值改成上面 curl 输出的 id 原文，否则会 500 ↓↓↓
+# 形如 gemma-4-12b-it 或 qwen2.5-14b-instruct@q4_k_m，量化后缀不能省
+target: gemma-4-12b-it
+judge: qwen2.5-14b-instruct
+
+baseUrl: http://localhost:1234/v1
+apiKeyEnv: OPENAI_API_KEY
+
+include:
+  - "basic-skill"
+
+# LM Studio 的服务本身是串行处理的，且 16GB 放不下两个模型
+concurrency: 1
+layout: iteration
+strict: false
+
+report:
+  enabled: true
+  title: LM Studio Local Report
+
+logging:
+  format: pretty
+  verbose: false
+  color: auto
+
+targetParams:
+  temperature: 0
+judgeParams:
+  temperature: 0

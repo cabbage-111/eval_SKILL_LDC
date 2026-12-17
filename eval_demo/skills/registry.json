@@ -1,0 +1,34 @@
+{
+  "skills": [
+    {
+      "slug": "course-architecture-design",
+      "name": "course-architecture-design",
+      "dir": "skills/course-architecture-design",
+      "description": "把已提供（或经确认）的学习目标、学员画像与课程约束，设计成可备课的课程架构，并交付严格按 training matrix 版式的《讲师内容大纲》——含模块/内容主题、分层授课要点、教学方法、媒介、组织形式、时长与起止时间。用于课程结构设计、模块划分、课程框架、训练矩阵/training matrix、讲师大纲编写，以及从既有课程或 Rundown 还原、调整架构。不用于只写学习目标、撰写整课知识正文或讲师逐字稿、设计活动主持脚本，也不用于制作 PPT。",
+      "origin": "upload",
+      "importedAt": "2026-11-11T09:24:01.380Z",
+      "firstImportedAt": "2026-11-11T03:52:33.754Z",
+      "replaces": true,
+      "fileCount": 12,
+      "bytes": 85381,
+      "checks": [
+        {
+          "level": "ok",
+          "id": "skill-md",
+          "text": "SKILL.md 已找到"
+        },
+        {
+          "level": "ok",
+          "id": "name-match",
+          "text": "name 与目录名一致"
+        },
+        {
+          "level": "ok",
+          "id": "refs-ok",
+          "text": "8 个 references 引用全部命中"
+        }
+      ],
+      "hidden": false
+    }
+  ]
+}

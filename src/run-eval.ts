@@ -1,0 +1,305 @@
+import path from "node:path";
+import type { Provider } from "./provider.js";
+import type { ProviderResult } from "./provider.js";
+import { writeRunArtifacts } from "./artifacts.js";
+import { gradeOutputs } from "./grade.js";
+import type {
+  AgentSkillsEval,
+  AttachedFile,
+  GradingJson,
+  Skill,
+  SkillsEvent,
+  ToolCall,
+  ToolChoice,
+  ToolDef,
+} from "./types.js";
+import { attachedFileXml, readAttachedFile, slugify } from "./fs-utils.js";
+
+export type RunMode = "with_skill" | "without_skill";
+
+export interface RunEvalArgs {
+  skill: Skill;
+  eval: AgentSkillsEval;
+  modes: RunMode[];
+  target: { model: string; provider: Provider };
+  judge: { model: string; provider: Provider };
+  workspace: string;
+  iteration: number;
+  gradingPrompt?: string;
+  index?: number;
+  evalRootDir?: string;
+  /**
+   * Caller-level inference param defaults for the target model. Lowest
+   * precedence: skill `defaults.target.params` and eval `params` override.
+   */
+  targetParams?: Record<string, unknown>;
+  /** Caller-level defaults for the judge model. */
+  judgeParams?: Record<string, unknown>;
+  /** Receives eval-start / eval-end events as each mode runs. */
+  onEvent?: (event: SkillsEvent) => void;
+}
+
+export interface RunEvalResult {
+  slug: string;
+  modes: Record<RunMode, {
+    outputDir: string;
+    timing: { total_tokens: number; duration_ms: number };
+    grading: GradingJson;
+    rawOutput: string;
+    toolCalls?: ToolCall[];
+    /** System message sent to the target model (only set in `with_skill`). */
+    system?: string;
+    /** User message sent to the target model. */
+    user: string;
+    /** Number of attached `evals[].files`. */
+    fileCount: number;
+    /** Final prompt sent to the judge for grading. */
+    judgePrompt: string;
+    /** Tools made available for this run, if any. */
+    tools?: ToolDef[];
+    toolChoice?: ToolChoice;
+  }>;
+}
+
+function evalSlug(evalCase: AgentSkillsEval, index = 0): string {
+  const source = evalCase.name ?? (evalCase.id !== undefined ? `eval-${String(evalCase.id)}` : `eval-${index + 1}`);
+  const slug = slugify(source, `eval-${index + 1}`);
+  return slug.startsWith("eval-") ? slug : `eval-${slug}`;
+}
+
+function renderSkillSystemMessage(skill: Skill): string {
+  const parts = [
+    `<skill name="${skill.name}">`,
+    `<description>${skill.description ?? ""}</description>`,
+    `<instructions>`,
+    skill.skillMd,
+    `</instructions>`,
+  ];
+
+  if (skill.references.length > 0) {
+    parts.push(`<references>`);
+    for (const ref of skill.references) parts.push(attachedFileXml("reference", ref));
+    parts.push(`</references>`);
+  }
+
+  if (skill.assets.length > 0) {
+    parts.push(`<assets>`);
+    for (const asset of skill.assets) parts.push(attachedFileXml("asset", asset));
+    parts.push(`</assets>`);
+  }
+
+  if (skill.scripts.length > 0) {
+    parts.push(`<scripts>`);
+    for (const script of skill.scripts) parts.push(attachedFileXml("script", script));
+    parts.push(`</scripts>`);
+  }
+
+  parts.push(`</skill>`);
+  return parts.join("\n");
+}
+
+function readEvalFiles(skill: Skill, evalCase: AgentSkillsEval): AttachedFile[] {
+  return (evalCase.files ?? []).map((relativePath) =>
+    readAttachedFile(skill.dir, relativePath)
+  );
+}
+
+function inlineFiles(user: string, files: AttachedFile[]): string {
+  if (files.length === 0) return user;
+  return [
+    ...files.map((file) => attachedFileXml("file", file)),
+    "---USER PROMPT---",
+    user,
+  ].join("\n\n");
+}
+
+async function completeWithFallback(args: {
+  provider: Provider;
+  system?: string;
+  user: string;
+  attachments: AttachedFile[];
+  tools?: ToolDef[];
+  toolChoice?: ToolChoice;
+  params?: Record<string, unknown>;
+}): Promise<ProviderResult> {
+  const { provider, system, tools, toolChoice, params } = args;
+  let user = args.user;
+  let attachments: AttachedFile[] | undefined;
+
+  if (provider.capabilities?.attachments) {
+    attachments = args.attachments;
+  } else {
+    user = inlineFiles(user, args.attachments);
+  }
+
+  if (provider.completeChat && provider.capabilities?.systemRole) {
+    return provider.completeChat({
+      system,
+      user,
+      attachments,
+      tools,
+      toolChoice,
+      params,
+    });
+  }
+
+  const merged = [system, "", "---USER REQUEST---", user].filter(Boolean).join("\n");
+  return provider.complete(merged);
+}
+
+function mergeParams(
+  ...layers: (Record<string, unknown> | undefined)[]
+): Record<string, unknown> | undefined {
+  const merged: Record<string, unknown> = {};
+  let any = false;
+  for (const layer of layers) {
+    if (!layer) continue;
+    Object.assign(merged, layer);
+    any = true;
+  }
+  return any ? merged : undefined;
+}
+
+/**
+ * A case carries its own assertions — they are the only grading standard it
+ * has. Cases without assertions fall back to a single assertion derived from
+ * `expected_output`, so a written expectation still grades something.
+ */
+function caseAssertionsOf(evalCase: AgentSkillsEval): string[] {
+  if (evalCase.assertions && evalCase.assertions.length > 0) return evalCase.assertions;
+  if (evalCase.expected_output) return [`The output satisfies this expected output: ${evalCase.expected_output}`];
+  return [];
+}
+
+function timingFrom(result: ProviderResult): { total_tokens: number; duration_ms: number } {
+  return {
+    total_tokens: (result.inputTokens ?? 0) + (result.outputTokens ?? 0),
+    duration_ms: result.latencyMs ?? 0,
+  };
+}
+
+export async function runEval(args: RunEvalArgs): Promise<RunEvalResult> {
+  if (args.modes.length === 0) throw new Error("runEval requires at least one mode");
+
+  const slug = evalSlug(args.eval, args.index);
+  const evalDir = path.join(args.evalRootDir ?? path.join(args.workspace, `iteration-${args.iteration}`), slug);
+  const result: RunEvalResult = { slug, modes: {} as RunEvalResult["modes"] };
+  const evalIndex = args.index ?? 0;
+
+  // Resolve effective tools / tool_choice / params for this case once.
+  // Precedence (low → high): caller programmatic args, skill defaults, eval-level.
+  const effectiveTools: ToolDef[] | undefined =
+    args.eval.tools ?? args.skill.defaults?.tools;
+  const effectiveToolChoice: ToolChoice | undefined =
+    args.eval.tool_choice ?? (effectiveTools && effectiveTools.length > 0 ? "auto" : undefined);
+  const effectiveTargetParams = mergeParams(
+    args.targetParams,
+    args.skill.defaults?.target?.params,
+    args.eval.params
+  );
+  const effectiveJudgeParams = mergeParams(
+    args.judgeParams,
+    args.skill.defaults?.judge?.params
+  );
+
+  for (const mode of args.modes) {
+    const runDir = path.join(evalDir, mode);
+    const outputDir = path.join(runDir, "outputs");
+    const evalFiles = readEvalFiles(args.skill, args.eval);
+    const system = mode === "with_skill" ? renderSkillSystemMessage(args.skill) : undefined;
+    const userMessage = args.eval.prompt;
+
+    args.onEvent?.({
+      type: "eval-start",
+      skill: args.skill.name,
+      evalIndex,
+      evalSlug: slug,
+      evalName: args.eval.name,
+      evalId: args.eval.id,
+      mode,
+      system,
+      user: userMessage,
+      fileCount: evalFiles.length,
+      tools: effectiveTools,
+      toolChoice: effectiveToolChoice,
+    });
+
+    const completion = await completeWithFallback({
+      provider: args.target.provider,
+      system,
+      user: userMessage,
+      attachments: evalFiles,
+      tools: effectiveTools,
+      toolChoice: effectiveToolChoice,
+      params: effectiveTargetParams,
+    });
+    const rawOutput = completion.error ? `ERROR: ${completion.error}` : completion.output;
+    const toolCalls = completion.toolCalls;
+    const assertions = caseAssertionsOf(args.eval);
+    const { grading, judgePrompt } = await gradeOutputs({
+      modelOutput: rawOutput,
+      assertions,
+      // Only meaningful when the case declares it; when `assertions` fell back
+      // to `expected_output` the list length differs, so drop the meta rather
+      // than attach it to the wrong rule.
+      assertionMeta:
+        args.eval.assertion_meta && args.eval.assertion_meta.length === assertions.length
+          ? args.eval.assertion_meta
+          : undefined,
+      toolCalls,
+      toolAssertions: args.eval.tool_assertions,
+      judge: args.judge,
+      judgeParams: effectiveJudgeParams,
+      gradingPrompt: args.gradingPrompt,
+      casePrompt: args.eval.prompt,
+    });
+    const timing = timingFrom(completion);
+    writeRunArtifacts(
+      runDir,
+      timing,
+      grading,
+      rawOutput,
+      [{ path: "output.txt", content: rawOutput }],
+      {
+        system,
+        user: userMessage,
+        judgePrompt,
+        fileCount: evalFiles.length,
+        tools: effectiveTools,
+        tool_choice: effectiveToolChoice,
+      },
+      toolCalls
+    );
+
+    result.modes[mode] = {
+      outputDir,
+      timing,
+      grading,
+      rawOutput,
+      toolCalls,
+      system,
+      user: userMessage,
+      fileCount: evalFiles.length,
+      judgePrompt,
+      tools: effectiveTools,
+      toolChoice: effectiveToolChoice,
+    };
+
+    args.onEvent?.({
+      type: "eval-end",
+      skill: args.skill.name,
+      evalIndex,
+      evalSlug: slug,
+      evalName: args.eval.name,
+      evalId: args.eval.id,
+      mode,
+      output: rawOutput,
+      timing,
+      grading,
+      judgePrompt,
+      toolCalls,
+    });
+  }
+
+  return result;
+}

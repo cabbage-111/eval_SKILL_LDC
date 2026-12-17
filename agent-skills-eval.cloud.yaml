@@ -1,0 +1,135 @@
+# 纯云端配置：所有模型都走第三方 API，不依赖本机服务。
+#
+# 适用：换一台没装 Ollama 的机器、在服务器上跑、或只想快速对一遍分数。
+#
+# 用法：
+#   export DEEPSEEK_API_KEY=sk-xxxx        # 至少设 target 与 judge 用到的那两个
+#   node dist/cli.js --config agent-skills-eval.cloud.yaml
+#
+# 换模型只改最后两行 target / judge，不用动其它内容。
+# 下面每个模型的 model id 都是各家公开的通用别名；如果你的账号开通的是
+# 别的版本，改 models.<key>.model 即可，端点不用动。
+
+root: ./examples
+workspace: ./agent-skills-workspace-cloud
+baseline: true
+layout: iteration
+concurrency: 4
+
+endpoints:
+  deepseek:
+    baseUrl: https://api.deepseek.com/v1
+    apiKeyEnv: DEEPSEEK_API_KEY
+    timeoutMs: 180000
+    retry:
+      attempts: 3
+      backoffMs: 2000
+
+  dashscope:
+    baseUrl: https://dashscope.aliyuncs.com/compatible-mode/v1
+    apiKeyEnv: DASHSCOPE_API_KEY
+    timeoutMs: 180000
+    retry:
+      attempts: 3
+      backoffMs: 2000
+
+  moonshot:
+    baseUrl: https://api.moonshot.cn/v1
+    apiKeyEnv: MOONSHOT_API_KEY
+    timeoutMs: 180000
+    retry:
+      attempts: 3
+      backoffMs: 2000
+
+  zhipu:
+    baseUrl: https://open.bigmodel.cn/api/paas/v4
+    apiKeyEnv: ZHIPU_API_KEY
+    timeoutMs: 180000
+    retry:
+      attempts: 3
+      backoffMs: 2000
+
+  openai:
+    baseUrl: https://api.openai.com/v1
+    apiKeyEnv: OPENAI_API_KEY
+    timeoutMs: 180000
+
+  openrouter:
+    baseUrl: https://openrouter.ai/api/v1
+    apiKeyEnv: OPENROUTER_API_KEY
+    timeoutMs: 180000
+    headers:
+      HTTP-Referer: https://github.com/darkrishabh/agent-skills-eval
+
+models:
+  # ── DeepSeek ──────────────────────────────────────────
+  deepseek-chat:
+    model: deepseek-chat
+    endpoint: deepseek
+  deepseek-reasoner:
+    model: deepseek-reasoner
+    endpoint: deepseek
+    # 推理模型会先输出思考过程再给结论。做 judge 时 JSON 更容易解析失败，
+    # 更适合当 target 而不是判分方。
+    maxTokens: 8192
+
+  # ── 通义千问（阿里云百炼）──────────────────────────────
+  qwen-plus:
+    model: qwen-plus
+    endpoint: dashscope
+  qwen-max:
+    model: qwen-max
+    endpoint: dashscope
+  qwen-turbo:
+    model: qwen-turbo
+    endpoint: dashscope
+
+  # ── Kimi（Moonshot）───────────────────────────────────
+  moonshot-v1-32k:
+    model: moonshot-v1-32k
+    endpoint: moonshot
+  moonshot-v1-128k:
+    model: moonshot-v1-128k
+    endpoint: moonshot
+
+  # ── 智谱 GLM ──────────────────────────────────────────
+  glm-4-plus:
+    model: glm-4-plus
+    endpoint: zhipu
+  glm-4-air:
+    model: glm-4-air
+    endpoint: zhipu
+
+  # ── OpenAI ────────────────────────────────────────────
+  gpt-4o-mini:
+    model: gpt-4o-mini
+    endpoint: openai
+  gpt-4o:
+    model: gpt-4o
+    endpoint: openai
+
+  # ── OpenRouter（一个 key 转发多家）─────────────────────
+  router-deepseek:
+    model: deepseek/deepseek-chat
+    endpoint: openrouter
+
+# 判分要稳定：judge 统一 temperature 0。
+# 这里刻意让 judge 用比 target 更强的模型——同模型判自己的答卷容易偏松。
+target: qwen-plus
+judge: deepseek-chat
+judgeParams:
+  temperature: 0
+targetParams:
+  temperature: 0
+
+include:
+  - "basic-skill"
+
+report:
+  enabled: true
+  title: Cloud-Endpoint Report
+
+logging:
+  format: pretty
+  verbose: false
+  color: auto

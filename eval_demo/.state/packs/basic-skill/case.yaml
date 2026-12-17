@@ -1,0 +1,34 @@
+skill: basic-skill
+static_cases:
+  - id: weekly-update
+    name: 三段式周报
+    prompt: |
+      帮我写这周的周报，周五下午要发出去。
+
+      本周做的事：把登录页的加载时间从 3.2 秒压到 1.1 秒；
+      和设计对齐了新版首页的 4 个模块；顺手修了两个客服报的显示 bug。
+      下周要上线新版首页，还需要设计给第二稿的切图。
+    expected_output: |
+      三段结构（本周完成 / 下周计划 / 需要支持），每段有具体条目，
+      数字与输入一致，没有编造未提及的工作。
+    assertions:
+      - text: 输出分为三段，且出现「本周」「下周」「需要支持」三个小标题
+        label: weekly-update#1
+        refs:
+          - file: SKILL.md
+            section: 任务
+            quote: 'When given a CSV file with monthly revenue, identify the month with the highest '
+      - text: 本周部分提到 3.2 秒与 1.1 秒这两个数字，且数值未被改写
+        label: weekly-update#2
+        refs:
+          - file: SKILL.md
+            section: 任务
+            quote: 'When given a CSV file with monthly revenue, identify the month with the highest '
+      - text: 输出没有出现输入未提及的项目名、人名、统计数据
+        label: weekly-update#3
+        refs:
+          - file: SKILL.md
+            section: 任务
+            quote: 'When given a CSV file with monthly revenue, identify the month with the highest '
+generated_from: /Users/mynela.miao/Desktop/test_frame/agent-skills-eval-main/examples/eval-pack
+generated_at: '2026-11-09T08:15:33.806Z'

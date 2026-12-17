@@ -1,0 +1,6 @@
+# judge 模型：负责阅卷打分
+# 必须严格输出 JSON，所以刻意避开默认开启 thinking 的模型（如 qwen3）
+# 否则会先吐一段推理再吐 JSON，拖慢速度还可能解析失败
+FROM qwen2.5:14b-instruct
+
+PARAMETER num_ctx 16384
